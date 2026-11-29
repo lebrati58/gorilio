@@ -6,17 +6,18 @@ Le même jeu est rendu dans **5 époques graphiques**, pour montrer l'évolution
 Jouer : https://lebrati58.github.io/gorilio/
 
 ## Les époques
-| Année | Machine / technologie | Ce qui change à l'écran |
+| Année | Technologie | Ce qui change à l'écran |
 |---|---|---|
-| 1981 | IBM PC · CGA · 320×200 | 4 couleurs (noir, cyan, magenta, blanc), gros pixels, son du haut-parleur PC |
-| 1991 | MS-DOS · EGA · 640×350 | 16 couleurs : la version originale |
-| 1995 | Windows 95 · VGA | 256 couleurs, ciel en dégradé par bandes, immeubles en relief, Sound Blaster |
-| 2005 | Flash | graphismes vectoriels lissés, nuages qui suivent le vent, soleil cartoon, étincelles |
-| 2026 | HD | coucher de soleil, étoiles, skyline en arrière-plan, fenêtres lumineuses, traînée de la banane, particules, fumée, onde de choc, tremblement de l'écran, gorilles qui respirent et clignent des yeux |
+| 1981 | IBM PC · CGA | 4 couleurs, gros pixels, bips du haut-parleur PC |
+| 1991 | MS-DOS · EGA | 16 couleurs : la version originale |
+| 1995 | Windows 95 · VGA | 256 couleurs, ciel en dégradé, immeubles en relief |
+| 2000 | Flash | dessin vectoriel lissé, nuages qui suivent le vent, soleil cartoon |
+| 2006 | **3D temps réel** | polygones low-poly, textures basse résolution, lumière simple, débris physiques |
+| 2026 | **3D HD** | coucher de soleil, ombres douces, reflets, bloom sur les fenêtres et les explosions, immeubles en voxels destructibles, débris qui rebondissent sur les toits, étincelles, fumée, onde de choc, caméra cinématique qui suit la banane |
 
-- **Mode Évolution** (par défaut) : chaque manche fait avancer d'une époque, de 1981 à 2026.
-- Le bouton **⏩** (ou la touche **E**) change d'époque à tout moment, sur la même ville et avec les mêmes cratères.
-- Le menu fait défiler les époques en fond.
+- La 3D utilise Three.js (chargé depuis jsDelivr). Sans WebGL, le jeu repasse automatiquement en rendu 2D.
+- **Mode Évolution** (par défaut) : 6 manches, une par époque. Celui qui gagne le plus de manches l'emporte.
+- Le bouton **⏩** (ou la touche **E**) change d'époque à tout moment, sur la même ville.
 
 ## Jouer
 - À ton tour, tape l'**angle** (0–90, jusqu'à 180 pour un lob en arrière) puis Entrée, ensuite la **vitesse** (1–200) puis Entrée.
