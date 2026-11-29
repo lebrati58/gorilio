@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GORILIO — hommage à GORILLAS.BAS (1991)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root { --padh: 0px; }
+  @media (pointer: coarse) { :root { --padh: 128px; } }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #000; color: #fff;
+    font-family: 'Press Start 2P', monospace; overflow: hidden; touch-action: manipulation; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #wrap { position: relative; aspect-ratio: 640 / 350;
+    width: min(100vw, calc((100dvh - var(--padh)) * 640 / 350)); }
+  canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  #pad { display: none; width: min(100vw, 560px); padding: 6px; gap: 6px;
+    grid-template-columns: repeat(6, 1fr); height: var(--padh); }
+  @media (pointer: coarse) { #pad { display: grid; } }
+  #pad button { font: inherit; font-size: 16px; color: #fff; background: #0000AA;
+    border: 3px solid #5555FF; border-radius: 0; user-select: none; }
+  #pad button:active { background: #5555FF; }
+  #pad .ok { background: #AA0000; border-color: #FF5555; }
+
+  #menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.72); overflow: auto; padding: 12px; z-index: 5; }
+  .box { background: #0000AA; border: 4px double #FFFF55; padding: 18px 20px; max-width: 520px;
+    width: 100%; box-shadow: 8px 8px 0 #000; }
+  .box h1 { margin: 0 0 6px; font-size: 26px; color: #FFFF55; text-align: center; letter-spacing: 2px;
+    text-shadow: 3px 3px 0 #AA0000; }
+  .box .sub { text-align: center; font-size: 8px; color: #AAAAAA; margin-bottom: 16px; line-height: 1.6; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 9px 0; font-size: 10px; }
+  .row input[type=text], .row input[type=number] { font: inherit; font-size: 10px; width: 150px; padding: 6px;
+    background: #000; color: #55FF55; border: 2px solid #AAAAAA; border-radius: 0; }
+  .row input[type=checkbox] { width: 20px; height: 20px; accent-color: #FFFF55; }
+  #go { font: inherit; display: block; width: 100%; margin-top: 14px; padding: 12px; font-size: 14px;
+    background: #AA0000; color: #FFFF55; border: 3px solid #FF5555; cursor: pointer; }
+  #go:hover { background: #FF5555; color: #000; }
+  .help { font-size: 7px; line-height: 1.9; color: #55FFFF; margin-top: 14px; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="screen" width="1280" height="700"></canvas></div>
+
+<div id="pad">
+  <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+  <button data-k="4">4</button><button data-k="5">5</button><button data-k="Backspace">⌫</button>
+  <button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button>
+  <button data-k="9">9</button><button data-k="0">0</button><button data-k="Enter" class="ok">⏎</button>
+</div>
+
+<div id="menu">
+  <div class="box">
+    <h1>GORILIO</h1>
+    <div class="sub">Hommage à GORILLAS.BAS — MS-DOS / QBasic, 1991</div>
+    <div class="row"><label for="n1">Nom joueur 1</label><input id="n1" type="text" maxlength="10" value="Joueur 1"></div>
+    <div class="row"><label for="n2">Nom joueur 2</label><input id="n2" type="text" maxlength="10" value="Joueur 2"></div>
+    <div class="row"><label for="cpu">Joueur 2 = ordinateur</label><input id="cpu" type="checkbox"></div>
+    <div class="row"><label for="pts">Points pour gagner</label><input id="pts" type="number" min="1" max="99" value="3"></div>
+    <div class="row"><label for="grav">Gravité (m/s²)</label><input id="grav" type="number" min="1" max="50" step="0.1" value="9.8"></div>
+    <div class="row"><label for="snd">Son</label><input id="snd" type="checkbox" checked></div>
+    <button id="go">▶ JOUER</button>
+    <div class="help">
+      À ton tour : tape l'ANGLE (0–90, jusqu'à 180 pour un lob en arrière) puis ENTRÉE,
+      puis la VITESSE (1–200) puis ENTRÉE.<br>
+      ENTRÉE sur un champ vide = reprendre ta dernière valeur.<br>
+      La flèche en bas indique le vent. Les bananes creusent les immeubles.
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+// ---------------------------------------------------------------- constantes
+const W = 640, H = 350;                 // résolution EGA d'origine
+const DT = 0.02;                        // pas de simulation (s)
+const SPEED = 4.5;                      // secondes simulées par seconde réelle
+const R_SMALL = 10, R_BIG = 30;         // rayons d'explosion
+const SUN = { x: 320, y: 26, r: 12 };
+const COL = { sky: '#0000AA', sun: '#FFFF55', gor: '#FFAA52', gorDark: '#AA5500',
+  ban: '#FFFF55', text: '#FFFFFF', hi: '#FFFF55', dim: '#5555FF', wind: '#FF5555' };
+const BCOL = ['#00AAAA', '#AA0000', '#AAAAAA'];
+const FONT = "'Press Start 2P', monospace";
+
+const cv = document.getElementById('screen');
+const ctx = cv.getContext('2d');
+const terr = document.createElement('canvas'); terr.width = W; terr.height = H;
+const tctx = terr.getContext('2d', { willReadFrequently: true });
+let tdata = null;
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+const irnd = (a, b) => Math.floor(rnd(a, b + 1));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+const cfg = { names: ['Joueur 1', 'Joueur 2'], target: 3, g: 9.8, cpu: false, sound: true };
+const G = { state: 'menu', scores: [0, 0], gor: [], wind: 0, turn: 0, starter: 0, timers: [],
+  last: [{ a: '', v: '' }, { a: '', v: '' }], pose: ['down', 'down'], poseT: 0,
+  field: 'a', buf: '', cur: {}, banana: null, expl: null, dance: null, dead: -1,
+  sunHit: false, msg: '', flash: '', flashT: 0, cpuShots: 0 };
+
+const later = (t, fn) => G.timers.push({ t, fn });
+
+// ---------------------------------------------------------------- son (WebAudio)
+let AC = null;
+function ac() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+  if (AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(f, d, type = 'square', vol = 0.05, slide = 0) {
+  const a = ac(); if (!a || !cfg.sound) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + 0.02);
+}
+function boom(d = 0.4, vol = 0.25) {
+  const a = ac(); if (!a || !cfg.sound) return;
+  const n = Math.floor(a.sampleRate * d), buf = a.createBuffer(1, n, a.sampleRate), ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = vol;
+  s.buffer = buf; s.connect(f).connect(g).connect(a.destination); s.start();
+}
+function melody(notes, type = 'square') {
+  let t = 0;
+  for (const [f, d] of notes) { setTimeout(() => f && tone(f, d * 0.9, type, 0.05), t * 1000); t += d; }
+}
+const TUNE_START = [[392, .12], [523, .12], [659, .12], [784, .24], [659, .12], [784, .36]];
+const TUNE_WIN = [[523, .1], [659, .1], [784, .1], [1047, .2], [0, .05], [784, .1], [1047, .3]];
+const TUNE_OVER = [[784, .2], [659, .2], [523, .2], [392, .2], [523, .15], [659, .15], [784, .5]];
+
+// ---------------------------------------------------------------- ville
+function makeCity() {
+  tctx.clearRect(0, 0, W, H);
+  const pat = irnd(0, 4), bl = [];
+  let x = 0;
+  while (x < W) {
+    let w = irnd(38, 72);
+    if (W - (x + w) < 38) w = W - x;
+    const t = (x + w / 2) / W;
+    let base;
+    switch (pat) {
+      case 1: base = 70 + t * 170; break;                       // montée
+      case 2: base = 240 - t * 170; break;                      // descente
+      case 3: base = 70 + Math.abs(t - .5) * 2 * 170; break;    // vallée
+      case 4: base = 240 - Math.abs(t - .5) * 2 * 170; break;   // colline
+      default: base = 150;
+    }
+    const h = Math.round(clamp(base + rnd(-45, 45), 40, 250));
+    const top = H - h;
+    tctx.fillStyle = BCOL[irnd(0, BCOL.length - 1)];
+    tctx.fillRect(x, top, w - 1, h);
+    for (let wx = x + 4; wx <= x + w - 9; wx += 10) {
+      for (let wy = top + 4; wy <= H - 10; wy += 14) {
+        tctx.fillStyle = Math.random() < 0.72 ? '#FFFF55' : '#555555';
+        tctx.fillRect(wx, wy, 4, 7);
+      }
+    }
+    bl.push({ x, w, top });
+    x += w;
+  }
+  tdata = tctx.getImageData(0, 0, W, H);
+  const i1 = irnd(1, 2), i2 = bl.length - 1 - irnd(1, 2);
+  G.gor = [bl[i1], bl[i2]].map(b => ({ x: Math.round(b.x + b.w / 2 - 15), y: b.top - 30 }));
+}
+function solid(x, y) {
+  x = Math.floor(x); y = Math.floor(y);
+  if (x < 0 || x >= W || y < 0 || y >= H) return false;
+  return tdata.data[(y * W + x) * 4 + 3] > 0;
+}
+function crater(x, y, r) {
+  tctx.save(); tctx.globalCompositeOperation = 'destination-out';
+  tctx.beginPath(); tctx.arc(x, y, r, 0, Math.PI * 2); tctx.fill(); tctx.restore();
+  tdata = tctx.getImageData(0, 0, W, H);
+}
+function newWind() {
+  let w = irnd(-5, 5);
+  if (irnd(1, 3) === 1) w += (w >= 0 ? 1 : -1) * irnd(1, 10);
+  return w;
+}
+
+// ---------------------------------------------------------------- physique
+function launch(p, ang, vel) {
+  const g = G.gor[p];
+  const a = (p === 0 ? ang : 180 - ang) * Math.PI / 180;
+  return { sx: p === 0 ? g.x + 5 : g.x + 25, sy: g.y - 6, vx: vel * Math.cos(a), vy: -vel * Math.sin(a) };
+}
+function posAt(L, t) {
+  return { x: L.sx + L.vx * t + 0.5 * (G.wind / 5) * t * t, y: L.sy + L.vy * t + 0.5 * cfg.g * t * t };
+}
+function inGor(i, x, y) {
+  const g = G.gor[i];
+  return G.dead !== i && x >= g.x + 4 && x <= g.x + 26 && y >= g.y && y <= g.y + 30;
+}
+function checkAt(x, y) {
+  if (x < -5 || x > W + 5 || y > H + 5) return 'out';
+  if (inGor(0, x, y)) return 'gor0';
+  if (inGor(1, x, y)) return 'gor1';
+  if (solid(x, y)) return 'bld';
+  return null;
+}
+function simulate(p, ang, vel) {
+  const L = launch(p, ang, vel);
+  for (let t = DT; t < 60; t += DT) {
+    const q = posAt(L, t), r = checkAt(q.x, q.y);
+    if (r) return { type: r, x: q.x, y: q.y };
+  }
+  return { type: 'out', x: -999, y: 0 };
+}
+function nearGor(i, x, y, r) {
+  const g = G.gor[i];
+  const cx = clamp(x, g.x + 4, g.x + 26), cy = clamp(y, g.y, g.y + 30);
+  return Math.hypot(x - cx, y - cy) < r * 0.85;
+}
+
+// ---------------------------------------------------------------- déroulement
+function newGame() {
+  G.scores = [0, 0]; G.starter = 0; newRound();
+  melody(TUNE_START);
+}
+function newRound() {
+  makeCity();
+  G.wind = newWind(); G.sunHit = false; G.dead = -1; G.dance = null; G.expl = null; G.banana = null;
+  G.turn = G.starter; G.starter = 1 - G.starter;
+  G.last = [{ a: '', v: '' }, { a: '', v: '' }]; G.cpuShots = 0; G.msg = '';
+  startInput();
+}
+function startInput() {
+  G.state = 'input'; G.field = 'a'; G.buf = ''; G.cur = {}; G.pose = ['down', 'down'];
+  if (cfg.cpu && G.turn === 1) cpuTurn();
+}
+function nextTurn() { G.turn = 1 - G.turn; startInput(); }
+
+function flash(t) { G.flash = t; G.flashT = 1.6; tone(140, .15, 'square', .06); }
+
+function inputKey(k, fromCpu = false) {
+  if (G.state !== 'input') return;
+  if (cfg.cpu && G.turn === 1 && !fromCpu) return;
+  if (/^[0-9]$/.test(k)) { if (G.buf.length < 3) { G.buf += k; tone(880, .03, 'square', .03); } return; }
+  if (k === 'Backspace') { G.buf = G.buf.slice(0, -1); return; }
+  if (k !== 'Enter') return;
+  const prev = G.last[G.turn][G.field];
+  const s = G.buf === '' ? String(prev) : G.buf;
+  if (s === '') return;
+  const v = parseInt(s, 10);
+  if (G.field === 'a') {
+    if (v < 0 || v > 180) { flash('Angle : 0 à 180'); G.buf = ''; return; }
+    G.cur.a = v; G.field = 'v'; G.buf = '';
+  } else {
+    if (v < 1 || v > 200) { flash('Vitesse : 1 à 200'); G.buf = ''; return; }
+    G.cur.v = v; throwBanana(G.turn, G.cur.a, G.cur.v);
+  }
+}
+
+function throwBanana(p, a, v) {
+  G.last[p] = { a, v };
+  G.pose[p] = p === 0 ? 'left' : 'right'; G.poseT = 0.35;
+  G.sunHit = false;
+  G.banana = { L: launch(p, a, v), t: 0, rot: 0, x: 0, y: 0, p };
+  G.state = 'flying';
+  tone(300, .25, 'triangle', .07, 900);
+}
+
+function impact(type, x, y) {
+  G.banana = null; G.state = 'busy';
+  if (type === 'out') { tone(220, .2, 'triangle', .05, 110); later(0.5, nextTurn); return; }
+  let hit = type === 'gor0' ? 0 : type === 'gor1' ? 1 : -1;
+  if (hit < 0) for (let i = 0; i < 2; i++) if (nearGor(i, x, y, R_SMALL)) { hit = i; break; }
+  if (hit < 0) {
+    explode(x, y, R_SMALL, -1, () => later(0.25, nextTurn));
+  } else {
+    const g = G.gor[hit];
+    explode(g.x + 15, g.y + 18, R_BIG, hit, () => roundWon(1 - hit));
+  }
+}
+function explode(x, y, R, victim, done) {
+  G.expl = { x, y, R, t: 0, dur: victim >= 0 ? 1.0 : 0.45, victim, done };
+  boom(victim >= 0 ? 0.9 : 0.35, victim >= 0 ? 0.35 : 0.2);
+}
+function roundWon(w) {
+  G.scores[w]++;
+  G.state = 'dance'; G.dance = { p: w, t: 0 };
+  G.msg = (cfg.names[w] || ('Joueur ' + (w + 1))) + ' gagne la manche !';
+  melody(TUNE_WIN);
+  later(2.8, () => {
+    G.dance = null; G.msg = '';
+    if (G.scores[w] >= cfg.target) { G.state = 'over'; G.winner = w; melody(TUNE_OVER); }
+    else newRound();
+  });
+}
+
+// ---------------------------------------------------------------- ordinateur
+function cpuTurn() {
+  G.state = 'cpu';
+  later(0.5, () => {
+    const p = 1, tgt = G.gor[0], tx = tgt.x + 15, ty = tgt.y + 15;
+    let best = null;
+    for (let a = 20; a <= 84; a += 2) {
+      for (let v = 15; v <= 160; v += 1) {
+        const r = simulate(p, a, v);
+        let sc;
+        if (r.type === 'gor0') sc = Math.abs(a - 50) * 0.05 + v * 0.01;
+        else if (r.type === 'gor1') sc = 1e6;
+        else if (r.type === 'out') sc = 400 + Math.abs(r.x - tx);
+        else sc = Math.hypot(r.x - tx, r.y - ty) + 5;
+        if (!best || sc < best.sc) best = { a, v, sc };
+      }
+    }
+    const errs = [12, 6, 3, 1.2];
+    const e = errs[Math.min(G.cpuShots, errs.length - 1)];
+    G.cpuShots++;
+    const a = best.a, v = clamp(Math.round(best.v + rnd(-e, e)), 1, 200);
+    const keys = [...String(a), 'Enter', ...String(v), 'Enter'];
+    G.state = 'input';
+    let d = 0.35;
+    for (const k of keys) { later(d, () => inputKey(k, true)); d += k === 'Enter' ? 0.45 : 0.22; }
+  });
+}
+
+// ---------------------------------------------------------------- mise à jour
+function update(dt) {
+  for (let i = G.timers.length - 1; i >= 0; i--) {
+    const tm = G.timers[i]; tm.t -= dt;
+    if (tm.t <= 0) { G.timers.splice(i, 1); tm.fn(); }
+  }
+  if (G.poseT > 0) { G.poseT -= dt; if (G.poseT <= 0) G.pose = ['down', 'down']; }
+  if (G.flashT > 0) G.flashT -= dt;
+
+  if (G.state === 'flying' && G.banana) {
+    const b = G.banana; b.rot += dt * 14;
+    const target = b.t + dt * SPEED;
+    while (G.banana && b.t < target) {
+      b.t += DT;
+      const q = posAt(b.L, b.t); b.x = q.x; b.y = q.y;
+      if (!G.sunHit && Math.hypot(q.x - SUN.x, q.y - SUN.y) < SUN.r + 3) {
+        G.sunHit = true; tone(1200, .25, 'sine', .06, 600);
+      }
+      const r = checkAt(q.x, q.y);
+      if (r) impact(r, q.x, q.y);
+    }
+  }
+  if (G.expl) {
+    const e = G.expl; e.t += dt;
+    if (e.victim >= 0 && e.t > e.dur * 0.25) G.dead = e.victim;
+    if (e.t >= e.dur) { crater(e.x, e.y, e.R); G.expl = null; e.done(); }
+  }
+  if (G.dance) G.dance.t += dt;
+}
+
+// ---------------------------------------------------------------- dessin
+function drawGorilla(ox, oy, pose) {
+  const r = (x, y, w, h, c = COL.gor) => { ctx.fillStyle = c; ctx.fillRect(ox + x, oy + y, w, h); };
+  r(11, 0, 8, 7);                 // tête
+  r(12, 2, 6, 1, COL.gorDark);    // sourcils / yeux
+  r(13, 5, 4, 1, COL.gorDark);    // bouche
+  r(13, 7, 4, 1);                 // cou
+  r(7, 8, 16, 7); r(8, 15, 14, 3); r(10, 18, 10, 4); // torse
+  r(10, 11, 4, 1, COL.gorDark); r(16, 11, 4, 1, COL.gorDark); r(14, 16, 2, 1, COL.gorDark);
+  r(8, 22, 5, 6); r(17, 22, 5, 6); r(6, 27, 7, 3); r(17, 27, 7, 3); // jambes
+  if (pose === 'left') { r(3, -3, 4, 13); r(2, -5, 5, 3); }
+  else { r(3, 9, 4, 12); r(2, 20, 5, 3); }
+  if (pose === 'right') { r(23, -3, 4, 13); r(23, -5, 5, 3); }
+  else { r(23, 9, 4, 12); r(23, 20, 5, 3); }
+}
+function drawSun() {
+  const { x, y, r } = SUN;
+  ctx.strokeStyle = COL.sun; ctx.fillStyle = COL.sun; ctx.lineWidth = 1.5;
+  for (let i = 0; i < 16; i++) {
+    const a = i * Math.PI / 8, l = i % 2 ? 18 : 22;
+    ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * (r + 2), y + Math.sin(a) * (r + 2));
+    ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = COL.sky; ctx.strokeStyle = COL.sky;
+  if (G.sunHit) {
+    ctx.fillRect(x - 6, y - 5, 3, 4); ctx.fillRect(x + 3, y - 5, 3, 4);   // yeux écarquillés
+    ctx.beginPath(); ctx.arc(x, y + 5, 3.2, 0, Math.PI * 2); ctx.fill(); // bouche en O
+  } else {
+    ctx.fillRect(x - 5, y - 4, 3, 3); ctx.fillRect(x + 2, y - 4, 3, 3);
+    ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y + 1, 6, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+  }
+}
+function drawBanana(b) {
+  ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot);
+  ctx.strokeStyle = COL.ban; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(0, 0, 4, -0.15 * Math.PI, 0.95 * Math.PI); ctx.stroke();
+  ctx.restore();
+}
+function drawExplosion(e) {
+  const k = Math.min(1, e.t / (e.dur * 0.55));
+  const cols = ['#FF5555', '#FFAA00', '#FFFF55', '#FFFFFF'];
+  const rings = e.victim >= 0 ? 4 : 2;
+  for (let i = 0; i < rings; i++) {
+    ctx.fillStyle = cols[(Math.floor(e.t * 24) + i) % cols.length];
+    ctx.beginPath(); ctx.arc(e.x, e.y, Math.max(0.5, e.R * k * (1 - i / (rings + 1))), 0, Math.PI * 2); ctx.fill();
+  }
+}
+function text(s, x, y, c = COL.text, size = 8, align = 'left') {
+  ctx.font = size + 'px ' + FONT; ctx.textAlign = align; ctx.textBaseline = 'top';
+  ctx.fillStyle = c; ctx.fillText(s, x, y);
+}
+function drawWind() {
+  if (!G.wind) return;
+  const y = H - 6, x0 = W / 2, len = G.wind * 3, s = Math.sign(G.wind);
+  ctx.strokeStyle = COL.wind; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + len, y);
+  ctx.moveTo(x0 + len, y); ctx.lineTo(x0 + len - s * 5, y - 4);
+  ctx.moveTo(x0 + len, y); ctx.lineTo(x0 + len - s * 5, y + 4); ctx.stroke();
+}
+function drawHUD(now) {
+  const blink = Math.floor(now / 300) % 2 === 0;
+  for (let p = 0; p < 2; p++) {
+    const active = (G.state === 'input' || G.state === 'cpu') && G.turn === p;
+    const name = cfg.names[p] || ('Joueur ' + (p + 1));
+    text(name, p === 0 ? 8 : W - 8, 8, active ? COL.hi : COL.text, 8, p === 0 ? 'left' : 'right');
+    if (!active) continue;
+    const x = p === 0 ? 8 : W - 8 - 13 * 8;
+    const cur = blink ? '_' : ' ';
+    const showLast = (f) => G.last[p][f] !== '' ? String(G.last[p][f]) : '';
+    if (G.state === 'cpu') { text('Réfléchit' + '...'.slice(0, Math.floor(now / 350) % 4), x, 22, COL.dim); continue; }
+    if (G.field === 'a') {
+      text('Angle:', x, 22);
+      if (G.buf) text(G.buf + cur, x + 56, 22, COL.hi);
+      else { text(showLast('a'), x + 56, 22, COL.dim); text(cur, x + 56 + showLast('a').length * 8, 22, COL.hi); }
+    } else {
+      text('Angle: ' + G.cur.a, x, 22);
+      text('Vitesse:', x, 34);
+      const px = x + 72;
+      if (G.buf) text(G.buf + cur, px, 34, COL.hi);
+      else { text(showLast('v'), px, 34, COL.dim); text(cur, px + showLast('v').length * 8, 34, COL.hi); }
+    }
+  }
+  if (G.state !== 'menu') {
+    const s = `${G.scores[0]}>Score<${G.scores[1]}`;
+    ctx.font = '8px ' + FONT; const w = ctx.measureText(s).width;
+    ctx.fillStyle = COL.sky; ctx.fillRect(W / 2 - w / 2 - 4, H - 28, w + 8, 13);
+    text(s, W / 2, H - 25, COL.text, 8, 'center');
+  }
+  if (G.flashT > 0) text(G.flash, W / 2, 60, '#FF5555', 8, 'center');
+  if (G.msg) {
+    ctx.font = '8px ' + FONT; const w = ctx.measureText(G.msg).width;
+    ctx.fillStyle = COL.sky; ctx.fillRect(W / 2 - w / 2 - 6, 52, w + 12, 16);
+    text(G.msg, W / 2, 56, COL.hi, 8, 'center');
+  }
+  if (G.state === 'over') {
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = COL.sky; ctx.fillRect(W / 2 - 170, 90, 340, 150);
+    ctx.strokeStyle = COL.hi; ctx.lineWidth = 2; ctx.strokeRect(W / 2 - 170, 90, 340, 150);
+    text('GAME OVER !', W / 2, 108, COL.hi, 16, 'center');
+    text('Score :', W / 2, 140, COL.text, 8, 'center');
+    text(`${cfg.names[0]}  ${G.scores[0]}`, W / 2, 158, COL.text, 8, 'center');
+    text(`${cfg.names[1]}  ${G.scores[1]}`, W / 2, 172, COL.text, 8, 'center');
+    text(`Victoire de ${cfg.names[G.winner]} !`, W / 2, 194, '#55FF55', 8, 'center');
+    if (blink) text('Touche ou tape pour rejouer', W / 2, 218, COL.dim, 8, 'center');
+  }
+}
+function poseOf(i) {
+  if (G.dance && G.dance.p === i) return Math.floor(G.dance.t / 0.22) % 2 ? 'left' : 'right';
+  return G.pose[i];
+}
+function draw(now) {
+  ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = COL.sky; ctx.fillRect(0, 0, W, H);
+  drawSun();
+  ctx.drawImage(terr, 0, 0);
+  for (let i = 0; i < 2; i++) if (G.gor[i] && G.dead !== i) {
+    const hop = G.dance && G.dance.p === i ? -Math.abs(Math.sin(G.dance.t * 7)) * 3 : 0;
+    drawGorilla(G.gor[i].x, Math.round(G.gor[i].y + hop), poseOf(i));
+  }
+  if (G.banana) drawBanana(G.banana);
+  if (G.expl) drawExplosion(G.expl);
+  drawWind();
+  drawHUD(now);
+}
+
+let lastT = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  update(dt); draw(now);
+  requestAnimationFrame(frame);
+}
+
+// ---------------------------------------------------------------- interface
+const menu = document.getElementById('menu');
+function showMenu() { G.state = 'menu'; G.timers = []; menu.style.display = 'flex'; }
+document.getElementById('go').addEventListener('click', () => {
+  const $ = id => document.getElementById(id);
+  cfg.names = [($('n1').value.trim() || 'Joueur 1').slice(0, 10), ($('n2').value.trim() || 'Joueur 2').slice(0, 10)];
+  cfg.cpu = $('cpu').checked;
+  if (cfg.cpu && $('n2').value.trim() === 'Joueur 2') cfg.names[1] = 'Ordinateur';
+  cfg.target = clamp(parseInt($('pts').value, 10) || 3, 1, 99);
+  cfg.g = clamp(parseFloat($('grav').value) || 9.8, 1, 50);
+  cfg.sound = $('snd').checked;
+  ac();
+  menu.style.display = 'none';
+  newGame();
+});
+document.getElementById('cpu').addEventListener('change', e => {
+  const n2 = document.getElementById('n2');
+  if (e.target.checked && n2.value === 'Joueur 2') n2.value = 'Ordinateur';
+  if (!e.target.checked && n2.value === 'Ordinateur') n2.value = 'Joueur 2';
+});
+window.addEventListener('keydown', e => {
+  if (G.state === 'menu') { if (e.key === 'Enter') document.getElementById('go').click(); return; }
+  if (G.state === 'over') { e.preventDefault(); showMenu(); return; }
+  if (e.key === 'Backspace' || e.key === 'Enter') e.preventDefault();
+  if (e.key === 'Escape') { showMenu(); return; }
+  inputKey(e.key);
+});
+document.querySelectorAll('#pad button').forEach(b => b.addEventListener('pointerdown', e => {
+  e.preventDefault(); ac();
+  if (G.state === 'over') { showMenu(); return; }
+  inputKey(b.dataset.k);
+}));
+cv.addEventListener('pointerdown', () => { if (G.state === 'over') showMenu(); });
+
+// écran d'accueil : une ville en fond
+makeCity(); G.wind = newWind();
+requestAnimationFrame(frame);
+// petit hook de test
+window.__gorilio = { G, cfg, simulate, inputKey };
+})();
+</script>
+</body>
+</html>
