@@ -32,6 +32,21 @@
   #pad { display: none; width: min(100vw, 560px); padding: 6px; gap: 6px;
     grid-template-columns: repeat(6, 1fr); height: var(--padh); }
   @media (pointer: coarse) { #pad { display: grid; } }
+  /* téléphone en paysage : jeu sur toute la hauteur, pavé sur le côté */
+  @media (pointer: coarse) and (orientation: landscape) {
+    :root { --padh: 0px; }
+    body { flex-direction: row; gap: 6px; }
+    #wrap { width: min(calc(100vw - 128px), calc(100dvh * 640 / 350)); }
+    #pad { width: 120px; height: min(100dvh, 420px); grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(6, 1fr); padding: 4px; gap: 5px; }
+    #pad button { font-size: 18px; }
+  }
+  /* téléphone en portrait : inviter à tourner */
+  #rotate { display: none; position: fixed; inset: 0; z-index: 4; align-items: center; justify-content: center; flex-direction: column; gap: 18px;
+    background: rgba(7,5,26,.94); color: #fff; text-align: center; font-family: 'VT323', monospace; font-size: 28px; padding: 24px; }
+  #rotate .ph { width: 64px; height: 104px; border: 4px solid #00d6f1; border-radius: 12px; box-shadow: 0 0 18px rgba(0,214,241,.6); animation: turn 2s ease-in-out infinite; }
+  @keyframes turn { 0%, 30% { transform: rotate(0) } 60%, 100% { transform: rotate(-90deg) } }
+  #rotate button { font-family: inherit; font-size: 22px; color: #9486be; background: none; border: 2px solid #9486be; border-radius: 999px; padding: 8px 20px; min-height: 44px; }
+  @media (pointer: coarse) and (orientation: portrait) { body.ingame:not(.portrait-ok) #rotate { display: flex; } }
   #pad button { font: inherit; font-size: 16px; color: #fff; background: #0000AA;
     border: 3px solid #5555FF; border-radius: 0; user-select: none; }
   #pad button:active { background: #5555FF; }
@@ -122,6 +137,7 @@
   <button id="eraBtn" tabindex="-1">⏩ 1991</button>
 </div>
 
+<div id="rotate"><div class="ph"></div><div>Tourne ton téléphone<br>pour voir la ville en grand</div><button type="button" id="rotOk">Jouer quand même</button></div>
 <div id="pad">
   <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
   <button data-k="4">4</button><button data-k="5">5</button><button data-k="Backspace">⌫</button>
@@ -992,6 +1008,7 @@ async function boot3D() {
       import('three/addons/environments/RoomEnvironment.js')]);
 
     const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance' });
+    glc.addEventListener('webglcontextlost', e => { e.preventDefault(); R3.ready = false; R3.failed = true; console.warn('WebGL perdu, repli 2D'); });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = new THREE.Scene();
@@ -1000,7 +1017,7 @@ async function boot3D() {
     const envTex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer), 0.04).texture;
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 256), 0.5, 0.4, 0.92));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 256), 0.35, 0.3, 0.95));
     composer.addPass(new OutputPass());
 
     const V = 5;                                   // taille d'un voxel (unités logiques)
@@ -1049,11 +1066,14 @@ async function boot3D() {
       const dark = Mat({ color: 0x1c120a, roughness: .9 }, { flatShading: true });
       const white = new THREE.MeshBasicMaterial({ color: 0xf4f0e8 }), black = new THREE.MeshBasicMaterial({ color: 0x0c0806 });
       const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+      const olM = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide });
+      const outline = (o, k) => { const e = new THREE.Mesh(o.geometry, olM); e.scale.setScalar(k); o.add(e); };
       const sph = (r, m, x, y, z, sx = 1, sy = 1, sz = 1, s = seg) => {
         const o = new THREE.Mesh(new THREE.SphereGeometry(r, s, Math.max(4, Math.round(s * .7))), m);
-        o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = hi; o.receiveShadow = hi; return o;
+        o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = hi; o.receiveShadow = hi;
+        if (r >= 2.5) outline(o, 1 + .7 / r); return o;
       };
-      const cap = (r, l, m) => { const o = new THREE.Mesh(new THREE.CapsuleGeometry(r, l, hi ? 6 : 2, seg), m); o.castShadow = hi; return o; };
+      const cap = (r, l, m) => { const o = new THREE.Mesh(new THREE.CapsuleGeometry(r, l, hi ? 6 : 2, seg), m); o.castShadow = hi; outline(o, 1.22); return o; };
       body.add(sph(10, fur, 0, 15, 0, 1, .95, .78));
       body.add(sph(6.6, skin, 0, 13.5, 5, 1, 1.05, .5));
       for (const s of [-1, 1]) {
@@ -1078,7 +1098,7 @@ async function boot3D() {
         piv.add(sph(3, dark, 0, -13, .5));
         piv.rotation.z = s * .3; body.add(piv); arms.push({ piv, s });
       }
-      g.rotation.y = facing * .35;
+      g.rotation.y = facing * .35; g.scale.setScalar(1.3);
       return { g, body, arms, eyes };
     }
 
@@ -1090,7 +1110,7 @@ async function boot3D() {
       renderer.toneMappingExposure = hi ? .95 : 1;
       renderer.shadowMap.enabled = hi;
       scene.environment = hi ? envTex : null;
-      scene.fog = hi ? new THREE.FogExp2(0x2a1438, 0.00032) : new THREE.Fog(0xb8d6f2, 900, 3200);
+      scene.fog = hi ? new THREE.FogExp2(0x2a1438, 0.00016) : new THREE.Fog(0xb8d6f2, 900, 3200);
       const Mat = (o, loExtra) => {
         if (hi) return new THREE.MeshStandardMaterial(o);
         const p = Object.assign({}, o); delete p.roughness; delete p.metalness; delete p.envMapIntensity;
@@ -1130,9 +1150,9 @@ async function boot3D() {
 
       // lumières
       if (hi) {
-        root.add(new THREE.HemisphereLight(0x8a6ac8, 0x2a1820, .45));
-        const key = new THREE.DirectionalLight(0xffc590, 1.5);
-        key.position.set(-260, 480, 420); key.target.position.set(0, 120, 0);
+        root.add(new THREE.HemisphereLight(0xb09ae0, 0x2a1820, .8));
+        const key = new THREE.DirectionalLight(0xffd2a8, 2.1);
+        key.position.set(-160, 420, 700); key.target.position.set(0, 120, 0);
         key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
         Object.assign(key.shadow.camera, { left: -470, right: 470, top: 470, bottom: -470, near: 50, far: 1700 });
         key.shadow.bias = -0.0004; key.shadow.normalBias = .6; key.shadow.radius = 3;
@@ -1148,14 +1168,14 @@ async function boot3D() {
       ground.rotation.x = -Math.PI / 2; ground.receiveShadow = hi; root.add(ground);
 
       // villes lointaines
-      const farMat = Mat({ color: hi ? 0x2a1838 : 0x8b9ab6, roughness: .9 });
+      const farMat = Mat({ color: hi ? 0x1a0f26 : 0x9fb0c9, roughness: .9 });
       const unit = new THREE.BoxGeometry(1, 1, 1);
       const fl = [], fc = [];
       G.city.far.forEach((layer, L) => {
         const z = L ? -260 : -660, k = (600 - z) / 600;
         const im = new THREE.InstancedMesh(unit, farMat, layer.length); im.frustumCulled = false;
         layer.forEach((f, i) => {
-          const hh = f.h * k * (L ? .5 : .62), cx = (f.x + f.w / 2 - W / 2) * k;
+          const hh = f.h * k * (L ? .3 : .38), cx = (f.x + f.w / 2 - W / 2) * k;
           P.set(cx, hh / 2, z); Sc.set(f.w * k - 2, hh, 60); mtx.compose(P, Qn.identity(), Sc); im.setMatrixAt(i, mtx);
           if (hi) for (let n = 0, N = Math.floor(f.w * f.h / 260); n < N; n++) {
             if (Math.random() < .45) continue;
@@ -1173,9 +1193,9 @@ async function boot3D() {
       }
 
       // immeubles en voxels avec façade texturée
-      const PAL = hi ? [['#2b5d6e', '#1a3a46'], ['#6a2a3e', '#3e1726'], ['#454b66', '#282b3e']]
+      const PAL = hi ? [['#2f8196', '#1d5462'], ['#9a3450', '#5e1f31'], ['#6a71a0', '#3e4366']]
                      : [['#4a9db0', '#3a7d8c'], ['#c0564a', '#98443a'], ['#a3a6b3', '#83869a']];
-      const roofMat = Mat({ color: hi ? 0x231c28 : 0x6a6a6a, roughness: .95 });
+      const roofMat = Mat({ color: hi ? 0x4a3a52 : 0x7a7a7a, roughness: .95 });
       for (const b of G.city.bl) {
         const h = H - b.top, cols = Math.round(b.w / V), rows = Math.round(h / V), n = cols * rows;
         const [base, side] = PAL[b.c], T = hi ? 4 : 1.5;
@@ -1241,7 +1261,10 @@ async function boot3D() {
       const banM = Mat({ color: 0xffd83a, roughness: .45 }, { flatShading: true });
       if (hi) { banM.emissive = new THREE.Color(.5, .35, .02); }
       S.ban = new THREE.Mesh(new THREE.TorusGeometry(4, 1.5, hi ? 10 : 4, hi ? 24 : 6, 2.3), banM);
-      S.ban.castShadow = hi; S.ban.visible = false; root.add(S.ban);
+      S.ban.castShadow = hi; S.ban.visible = false; S.ban.scale.setScalar(1.5); root.add(S.ban);
+      { const e = new THREE.Mesh(S.ban.geometry, new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide })); e.scale.setScalar(1.18); S.ban.add(e); }
+      S.banGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd060, blending: THREE.AdditiveBlending, transparent: true, opacity: hi ? .8 : .45, depthWrite: false }));
+      S.banGlow.scale.set(34, 34, 1); S.banGlow.visible = false; root.add(S.banGlow);
       if (hi) {
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24 * 3).fill(-9999), 3));
@@ -1375,7 +1398,8 @@ async function boot3D() {
       // banane
       const b = G.banana;
       S.ban.visible = !!b;
-      if (b) { S.ban.position.set(wx(b.x), wy(b.y), 0); S.ban.rotation.set(b.rot * .6, b.rot * .35, b.rot); }
+      S.banGlow.visible = !!b;
+      if (b) { S.ban.position.set(wx(b.x), wy(b.y), 0); S.ban.rotation.set(b.rot * .6, b.rot * .35, b.rot); S.banGlow.position.set(wx(b.x), wy(b.y), -2); }
       if (S.trail) {
         const pa = S.trail.geometry.attributes.position, ca = S.trail.geometry.attributes.color, tr = b ? b.trail : [];
         for (let i = 0; i < 24; i++) {
@@ -1449,25 +1473,14 @@ async function boot3D() {
         }
         pa.needsUpdate = true;
       }
-      // caméra
-      if (hi) {
-        let tx = 0, ty = 175, cz = 600;
-        if (b) { tx = wx(b.x) * .25; ty = 175 + (wy(b.y) - 175) * .18; cz = 565; }
-        if (e && e.victim >= 0) { tx = wx(e.x) * .3; ty = 175 + (wy(e.y) - 175) * .25; cz = 520; }
-        if (G.dance) { const g = G.gor[G.dance.p]; tx = wx(g.x + 15) * .25; cz = 545; }
-        const kk = 1 - Math.exp(-dt * 2.2);
-        camS.tx += (tx - camS.tx) * kk; camS.ty += (ty - camS.ty) * kk; camS.cz += (cz - camS.cz) * kk;
-        camera.position.set(camS.tx * .7 + Math.sin(t * .21) * 7, camS.ty + 22 + Math.sin(t * .29) * 3, camS.cz);
-        if (G.shake > .2) camera.position.add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), 0).multiplyScalar(G.shake * 1.3));
-        camera.lookAt(camS.tx, camS.ty, 0);
-        composer.render(dt);
-      } else {
-        camera.position.set(0, 200, 600); camera.lookAt(0, 168, 0);
-        renderer.render(scene, camera);
-      }
+      // caméra fixe : le plan du jeu (z = 0) colle exactement à l'écran 2D
+      camera.position.set(0, 175, 600);
+      if (hi && G.shake > .2) camera.position.add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), 0).multiplyScalar(G.shake * 1.3));
+      camera.lookAt(0, 175, 0);
+      if (hi) composer.render(dt); else renderer.render(scene, camera);
     }
 
-    R3.render = render;
+    R3.render = (now, dt) => { try { render(now, dt); } catch (err) { console.warn('3D en erreur, repli 2D :', err); R3.ready = false; R3.failed = true; } };
     R3.ready = true;
   } catch (err) {
     console.warn('3D indisponible, repli 2D :', err);
@@ -1506,6 +1519,11 @@ function draw(now) {
     mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.clearRect(0, 0, cv.width, cv.height);
     mctx.setTransform(sx, 0, 0, sy, 0, 0);
     era.wind(mctx);
+    if (G.state !== 'menu') for (let i = 0; i < 2; i++) if (G.gor[i] && G.dead !== i) {
+      const name = cfg.names[i] || ('Joueur ' + (i + 1)), w = meas(mctx, name, { size: 8 }), x = G.gor[i].x + 15, y = G.gor[i].y - 26;
+      panel(mctx, x - w / 2 - 5, y - 2, w + 10, 13);
+      txt(mctx, name, x, y + .5, { size: 8, align: 'center', col: i ? '#f4c797' : '#00d6f1' });
+    }
   } else if (era.px) {
     lctx.setTransform(era.res, 0, 0, era.res, 0, 0); lctx.imageSmoothingEnabled = false;
     drawScene(lctx, now);
@@ -1529,7 +1547,7 @@ function frame(now) {
 
 // =============================================================== interface
 const menu = document.getElementById('menu'), eraBtn = document.getElementById('eraBtn');
-function showMenu() { G.state = 'menu'; G.timers = []; G.parts = []; G.menuT = 0; menu.style.display = 'flex'; eraBtn.style.display = 'none'; }
+function showMenu() { document.body.classList.remove('ingame'); G.state = 'menu'; G.timers = []; G.parts = []; G.menuT = 0; menu.style.display = 'flex'; eraBtn.style.display = 'none'; }
 function cycleEra() { if (G.state === 'menu') return; cfg.eraMode = 'manual'; setEra(G.eraIdx + 1); tone(660, .08, 'square', .04); }
 document.getElementById('go').addEventListener('click', e => {
   e.currentTarget.blur();
@@ -1542,6 +1560,11 @@ document.getElementById('go').addEventListener('click', e => {
   cfg.eraMode = $('era').value;
   ac();
   menu.style.display = 'none'; eraBtn.style.display = 'block';
+  document.body.classList.add('ingame');
+  if (matchMedia('(pointer: coarse)').matches) {
+    const el = document.documentElement, fs = el.requestFullscreen || el.webkitRequestFullscreen;
+    try { const pr = fs && fs.call(el); if (pr && pr.then) pr.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (err) {}
+  }
   newGame();
 });
 document.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', () => {
@@ -1588,6 +1611,7 @@ document.querySelectorAll('#pad button').forEach(b => b.addEventListener('pointe
   inputKey(b.dataset.k);
 }));
 cv.addEventListener('pointerdown', () => { if (G.state === 'over') showMenu(); });
+document.getElementById('rotOk').addEventListener('click', () => document.body.classList.add('portrait-ok'));
 
 // écran d'accueil : la même ville défile à travers les époques
 setEra(0); makeCity(); G.wind = newWind();
