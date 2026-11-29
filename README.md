@@ -13,9 +13,9 @@ Jouer : https://lebrati58.github.io/gorilio/
 | 1995 | Windows 95 · VGA | 256 couleurs, ciel en dégradé, immeubles en relief |
 | 2000 | Flash | dessin vectoriel lissé, nuages qui suivent le vent, soleil cartoon |
 | 2006 | **3D temps réel** | polygones low-poly, textures basse résolution, lumière simple, débris physiques |
-| 2026 | **3D HD** | coucher de soleil, ombres douces, reflets, bloom sur les fenêtres et les explosions, immeubles en voxels destructibles, débris qui rebondissent sur les toits, étincelles, fumée, onde de choc, caméra cinématique qui suit la banane |
+| 2026 | **Jeu mobile cartoon** (style Castle Busters) | contours épais, ciel ardoise et neige, montagnes, collines et sapins en parallaxe, tours de pierre à créneaux, explosions en étoile, débris de pierre qui rebondissent, nuages de fumée, caméra qui suit la banane et zoome sur l'impact, boutons-cartes |
 
-- La 3D utilise Three.js (chargé depuis jsDelivr). Sans WebGL, le jeu repasse automatiquement en rendu 2D.
+- La 3D de 2006 utilise Three.js (chargé depuis jsDelivr). Sans WebGL, le jeu repasse automatiquement en rendu 2D.
 - **Mode Évolution** (par défaut) : 6 manches, une par époque. Celui qui gagne le plus de manches l'emporte.
 - Le bouton **⏩** (ou la touche **E**) change d'époque à tout moment, sur la même ville.
 

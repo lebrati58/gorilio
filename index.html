@@ -12,7 +12,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Inter:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Lilita+One&family=Inter:wght@600;800&display=swap" rel="stylesheet">
 <style>
   :root { --padh: 0px; }
   @media (pointer: coarse) { :root { --padh: 128px; } }
@@ -39,6 +39,15 @@
   @media (pointer: coarse) { #acts kbd, #dodgeBtn kbd { display: none; } }
   #dodgeBtn { --c: #e030b2; position: absolute; left: 50%; bottom: 24%; translate: -50% 0; display: none; z-index: 2;
     font-size: clamp(20px, 4vw, 30px); padding: 10px 18px; animation: dpulse .5s ease-in-out infinite alternate; }
+  body.toon #acts button, body.toon #dodgeBtn { font-family: 'Lilita One', sans-serif; color: #fff; border: 3px solid #1b2340; border-radius: 14px;
+    box-shadow: 0 4px 0 #1b2340; text-shadow: 0 2px 0 #1b2340, 1px 0 0 #1b2340, -1px 0 0 #1b2340; padding: 8px 12px 6px; }
+  body.toon #acts [data-act="shield"] { background: linear-gradient(#5ab0ff, #2b62d9); }
+  body.toon #acts [data-act="move"], body.toon #acts [data-act="left"], body.toon #acts [data-act="right"] { background: linear-gradient(#ffb44d, #e0701d); }
+  body.toon #acts [data-act="cancel"] { background: linear-gradient(#9aa3b8, #5d6680); }
+  body.toon #dodgeBtn { background: linear-gradient(#c05cff, #7b2ad6); }
+  body.toon #pad button { font-family: 'Lilita One', sans-serif; font-size: 22px; border: 3px solid #1b2340; border-radius: 12px;
+    background: linear-gradient(#5a9cf2, #2a56b0); box-shadow: 0 4px 0 #1b2340; text-shadow: 0 2px 0 #1b2340; }
+  body.toon #pad .ok { background: linear-gradient(#7de36b, #2f9e3f); }
   @keyframes dpulse { to { box-shadow: 0 0 26px rgba(224,48,178,.9); scale: 1.06; } }
   #pad { display: none; width: min(100vw, 560px); padding: 6px; gap: 6px;
     grid-template-columns: repeat(6, 1fr); height: var(--padh); }
@@ -192,7 +201,7 @@
       <button type="button" class="chip cart" data-era="2" data-cap="1995 · Windows 95 · VGA 256 couleurs"><span class="lab"><span style="background:#0b0b3b"></span><span style="background:#4a2470"></span><span style="background:#c4506a"></span><span style="background:#f39a4a"></span></span><b>1995</b><i>VGA</i></button>
       <button type="button" class="chip cart" data-era="3" data-cap="2000 · Flash · dessin vectoriel"><span class="lab"><span style="background:#2f7fd0"></span><span style="background:#c6e8ff"></span><span style="background:#ec7a6c"></span><span style="background:#ffd21f"></span></span><b>2000</b><i>Flash</i></button>
       <button type="button" class="chip cart" data-era="4" data-cap="2006 · 3D temps réel · low-poly"><span class="lab"><span style="background:#2a6cc4"></span><span style="background:#4a9db0"></span><span style="background:#c0564a"></span><span style="background:#fff07a"></span></span><b>2006</b><i>3D</i></button>
-      <button type="button" class="chip cart" data-era="5" data-cap="2026 · 3D HD · bloom & particules"><span class="lab"><span style="background:#120c2c"></span><span style="background:#5a2a6e"></span><span style="background:#ff8656"></span><span style="background:#ffc27a"></span></span><b>2026</b><i>3D HD</i></button>
+      <button type="button" class="chip cart" data-era="5" data-cap="2026 · jeu mobile cartoon · caméra dynamique"><span class="lab"><span style="background:#34507e"></span><span style="background:#e6dfcf"></span><span style="background:#ffb627"></span><span style="background:#7a5236"></span></span><b>2026</b><i>Cartoon HD</i></button>
     </div>
 
     <div class="opts">
@@ -244,7 +253,7 @@ const G = { state: 'menu', scores: [0, 0], gor: [], wind: 0, turn: 0, starter: 0
   field: 'a', buf: '', cur: {}, banana: null, expl: null, dance: null, dead: -1,
   sunHit: false, msg: '', flash: '', flashT: 0, cpuShots: 0, city: null, craters: [],
   parts: [], shake: 0, light: 0, eraT: 0, menuT: 0, eraIdx: 1,
-  gi: [0, 0], hop: [null, null], shield: [false, false], ab: [{ s: 1, m: 1, d: 1 }, { s: 1, m: 1, d: 1 }], lastMiss: [999, 999], flashGood: false };
+  gi: [0, 0], hop: [null, null], shield: [false, false], ab: [{ s: 1, m: 1, d: 1 }, { s: 1, m: 1, d: 1 }], lastMiss: [999, 999], flashGood: false, cam: { x: 320, y: 175, z: 1 } };
 const later = (t, fn) => G.timers.push({ t, fn });
 
 const STARS = Array.from({ length: 70 }, () => ({ x: rnd(0, W), y: rnd(0, 150), r: rnd(.3, 1), ph: rnd(0, 7) }));
@@ -665,10 +674,261 @@ const ERAS2D = [
 ];
 const FLASH2D = ERAS2D[3], HD2D = ERAS2D[4];
 FLASH2D.year = 2000; FLASH2D.name = 'Flash · dessin vectoriel 2D';
+// =============================================================== 2026 : CARTOON MOBILE (style Castle Busters)
+const TO = '#1d2233';                                   // contour
+const TOON_B = [
+  { stone: '#e6dfcf', brick: '#cfc5b0', dark: '#a99d86' },
+  { stone: '#cfd6e2', brick: '#b5bfcf', dark: '#8f9bb0' },
+  { stone: '#ead2a8', brick: '#d6b886', dark: '#b39465' } ];
+const SNOW = Array.from({ length: 70 }, () => ({ x: rnd(0, W), y: rnd(0, H), r: rnd(.6, 1.6), sp: rnd(.6, 1.4), ph: rnd(0, 7) }));
+const hash = (a, b) => (((a * 73856093) ^ (b * 19349663)) >>> 0) % 1000;
+
+function toonPine(c, x, y, s) {
+  c.lineJoin = 'round';
+  for (let k = 0; k < 3; k++) {
+    const w = (9 - k * 2.2) * s, top = y - (6 + k * 5) * s, base = y - k * 5 * s;
+    c.beginPath(); c.moveTo(x - w, base); c.lineTo(x, top - 4 * s); c.lineTo(x + w, base); c.closePath();
+    c.fillStyle = '#2f5966'; c.fill(); c.strokeStyle = TO; c.lineWidth = 1.2; c.stroke();
+    c.beginPath(); c.moveTo(x - w * .55, base - 2 * s); c.lineTo(x, top - 4 * s); c.lineTo(x + w * .2, top); c.closePath();
+    c.fillStyle = '#f2f6fb'; c.fill();
+  }
+  c.fillStyle = '#6b4a32'; c.fillRect(x - 1.2 * s, y, 2.4 * s, 3 * s);
+}
+function toonBush(c, x, y, s) {
+  for (const [dx, dy, r] of [[-5, 0, 4.5], [5, 0, 4.5], [0, -3, 5.5]]) ell(c, x + dx * s, y + dy * s, r * s, r * s, '#f4f7fb', TO, 1.2);
+  ell(c, x + 2 * s, y + 1.5 * s, 6 * s, 2 * s, 'rgba(150,175,205,.55)');
+}
+function toonGorilla(c, ox, oy, pose, now) {
+  const cx = ox + 15, fur = '#7a5236', furD = '#4f321f', belly = '#f0cfa4';
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  ell(c, cx, oy + 30, 13, 2.4, 'rgba(10,15,35,.28)');
+  limb(c, cx - 5, oy + 19, cx - 7.5, oy + 24, cx - 7, oy + 28.3, fur, 5.5, TO);
+  limb(c, cx + 5, oy + 19, cx + 7.5, oy + 24, cx + 7, oy + 28.3, fur, 5.5, TO);
+  ell(c, cx - 8, oy + 29, 3.8, 1.9, furD, TO, 1.1); ell(c, cx + 8, oy + 29, 3.8, 1.9, furD, TO, 1.1);
+  ell(c, cx, oy + 14, 10.5, 9.5, fur, TO, 2);
+  ell(c, cx + 5, oy + 16, 4.2, 6.5, 'rgba(60,35,20,.35)');
+  ell(c, cx, oy + 16.5, 6.4, 6.4, belly, TO, 1.2);
+  ell(c, cx, oy + 4.5, 6.2, 5.8, fur, TO, 2);
+  ell(c, cx, oy + 6.3, 4.5, 3.5, belly, TO, 1.1);
+  c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1; c.beginPath(); c.arc(cx - 1, oy + 4, 4.6, 1.1 * Math.PI, 1.45 * Math.PI); c.stroke();
+  const blink = ((now / 1000 + ox * .37) % 4) < .12, look = cx < W / 2 ? .45 : -.45;
+  if (blink) { c.strokeStyle = TO; c.lineWidth = 1; c.beginPath(); c.moveTo(cx - 3, oy + 4.8); c.lineTo(cx - .6, oy + 4.8); c.moveTo(cx + .6, oy + 4.8); c.lineTo(cx + 3, oy + 4.8); c.stroke(); }
+  else {
+    ell(c, cx - 1.8, oy + 4.8, 1.5, 1.5, '#fff', TO, .8); ell(c, cx + 1.8, oy + 4.8, 1.5, 1.5, '#fff', TO, .8);
+    ell(c, cx - 1.8 + look, oy + 5, .8, .8, '#111'); ell(c, cx + 1.8 + look, oy + 5, .8, .8, '#111');
+    ell(c, cx - 2.1 + look, oy + 4.6, .3, .3, '#fff'); ell(c, cx + 1.5 + look, oy + 4.6, .3, .3, '#fff');
+  }
+  c.strokeStyle = TO; c.lineWidth = 1.4;
+  c.beginPath(); c.moveTo(cx - 3.8, oy + 2.3); c.lineTo(cx - .7, oy + 3.3); c.moveTo(cx + 3.8, oy + 2.3); c.lineTo(cx + .7, oy + 3.3); c.stroke();
+  ell(c, cx - .8, oy + 6.6, .5, .4, TO); ell(c, cx + .8, oy + 6.6, .5, .4, TO);
+  c.lineWidth = .9; c.beginPath(); c.arc(cx, oy + 7.1, 1.9, .15 * Math.PI, .85 * Math.PI); c.stroke();
+  for (const side of [-1, 1]) {
+    const up = (side < 0 && pose === 'left') || (side > 0 && pose === 'right');
+    const sx = cx + side * 8.8, sy = oy + 9.5;
+    const [ex, ey, hx, hy] = up ? [cx + side * 13.8, oy + 3, cx + side * 11.5, oy - 4.5] : [cx + side * 14, oy + 15, cx + side * 12.3, oy + 21.8];
+    limb(c, sx, sy, ex, ey, hx, hy, fur, 5.6, TO);
+    ell(c, hx, hy, 3, 2.8, furD, TO, 1.2);
+  }
+}
+function toonFx(x, y, R, big) {
+  const b = G.city.bl.find(b => x >= b.x && x < b.x + b.w), pal = TOON_B[b ? b.c : 0];
+  for (let i = 0; i < (big ? 36 : 18); i++) {
+    const a = rnd(Math.PI * 1.02, Math.PI * 1.98), sp = rnd(60, big ? 230 : 170), life = rnd(1.6, 2.8);
+    G.parts.push({ type: 'chunk', x: x + rnd(-4, 4), y: y + rnd(-4, 4), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life, max: life,
+      size: rnd(2, 4.4), g: 320, rot: rnd(0, 6), vr: rnd(-10, 10), col: [pal.stone, pal.brick, pal.dark][irnd(0, 2)] });
+  }
+  if (big) for (let i = 0; i < 16; i++) { const a = rnd(Math.PI, TAU), sp = rnd(60, 200), life = rnd(1.4, 2.4);
+    G.parts.push({ type: 'chunk', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life, max: life, size: rnd(2, 3.5), g: 320, rot: rnd(0, 6), vr: rnd(-10, 10), col: ['#7a5236', '#4f321f'][irnd(0, 1)] }); }
+  for (let i = 0; i < (big ? 18 : 9); i++) { const life = rnd(1, 1.9);
+    G.parts.push({ type: 'puff', x: x + rnd(-R * .6, R * .6), y: y + rnd(-R * .5, R * .4), vx: rnd(-14, 14) + G.wind * 1.5, vy: rnd(-32, -8), life, max: life, size: rnd(4, 7) * (big ? 1.4 : 1), grow: rnd(6, 12), g: 0 }); }
+  for (let i = 0; i < (big ? 30 : 16); i++) { const a = rnd(0, TAU), sp = rnd(90, 260), life = rnd(.25, .55);
+    G.parts.push({ type: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life, max: life, size: rnd(1, 2), g: 200 }); }
+  G.shake = big ? 9 : 4;
+}
+function drawToonParts(c) {
+  for (const p of G.parts) if (p.type === 'puff') {
+    const a = clamp(p.life / p.max, 0, 1);
+    c.globalAlpha = Math.min(1, a * 1.4) * .9; ell(c, p.x, p.y, p.size, p.size, '#dfe5ee', 'rgba(29,34,51,.45)', 1);
+  }
+  c.globalAlpha = 1;
+  for (const p of G.parts) if (p.type === 'chunk') {
+    c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.globalAlpha = clamp(p.life / .4, 0, 1);
+    rr(c, -p.size / 2, -p.size / 2, p.size, p.size * .8, .8); c.fillStyle = p.col; c.fill(); c.strokeStyle = TO; c.lineWidth = .8; c.stroke();
+    c.restore();
+  }
+  c.lineCap = 'round';
+  for (const p of G.parts) if (p.type === 'spark') {
+    const a = clamp(p.life / p.max, 0, 1); c.strokeStyle = `rgba(255,${200 + Math.round(a * 50)},120,${a})`; c.lineWidth = p.size;
+    c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * .025, p.y - p.vy * .025); c.stroke();
+  }
+}
+
+const TOON = {
+  year: 2026, name: 'Jeu mobile · cartoon HD · caméra dynamique', res: 3, px: false, scan: 0, wave: 'soft', fx: 'toon', toon: true,
+  hud: { style: 'toon', size: 12, font: (s, b) => s + 'px "Lilita One", ' + VERD, text: '#FFFFFF', hi: '#FFD84A', dim: '#CFE0FF', err: '#FF6B5B', good: '#7DFF8A', stroke: '#1b2340', strokeW: 3.4 },
+  sky(c) {
+    const g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#34507e'); g.addColorStop(.55, '#5f82b0'); g.addColorStop(1, '#a8c2dc');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+  },
+  far(c) {   // montagnes enneigées
+    const m = G.city.mtn;
+    for (const [ridge, col] of [[m[0], '#a9bfd8'], [m[1], '#8aa5c4']]) {
+      c.beginPath(); c.moveTo(-200, H); for (const [x, y] of ridge) c.lineTo(x, y); c.lineTo(W + 200, H); c.closePath();
+      c.fillStyle = col; c.fill(); c.strokeStyle = 'rgba(29,34,51,.35)'; c.lineWidth = 1.2; c.stroke();
+      c.fillStyle = '#f1f5fa';
+      for (let i = 1; i < ridge.length - 1; i++) {
+        const [x, y] = ridge[i]; if (y > ridge[i - 1][1] || y > ridge[i + 1][1]) continue;
+        const [x0, y0] = ridge[i - 1], [x1, y1] = ridge[i + 1];
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x + (x0 - x) * .32, y + (y0 - y) * .32); c.lineTo(x + (x0 - x) * .18, y + (y0 - y) * .4);
+        c.lineTo(x + (x1 - x) * .12, y + (y1 - y) * .28); c.lineTo(x + (x1 - x) * .3, y + (y1 - y) * .3); c.closePath(); c.fill();
+      }
+    }
+  },
+  mid(c) {   // collines et sapins
+    const hl = G.city.hills;
+    c.beginPath(); c.moveTo(-200, H);
+    for (let x = -200; x <= W + 200; x += 8) c.lineTo(x, hl.y + Math.sin(x * hl.f + hl.p) * hl.a + Math.sin(x * hl.f * 2.3 + 1) * hl.a * .4);
+    c.lineTo(W + 200, H); c.closePath(); c.fillStyle = '#3d6577'; c.fill(); c.strokeStyle = TO; c.lineWidth = 1.5; c.stroke();
+    for (const t of G.city.pines) toonPine(c, t.x, hl.y + Math.sin(t.x * hl.f + hl.p) * hl.a + Math.sin(t.x * hl.f * 2.3 + 1) * hl.a * .4 + 2, t.s);
+  },
+  sun(c) {
+    const { x, y, r } = SUN;
+    c.save(); c.translate(x, y); c.rotate(performance.now() / 4000);
+    for (let i = 0; i < 10; i++) { c.rotate(TAU / 10); c.beginPath(); c.moveTo(-3, -(r + 2)); c.lineTo(0, -(r + 9)); c.lineTo(3, -(r + 2)); c.closePath();
+      c.fillStyle = '#ffc93a'; c.fill(); c.strokeStyle = TO; c.lineWidth = 1.2; c.stroke(); }
+    c.restore();
+    ell(c, x, y, r, r, '#ffdc4f', TO, 2);
+    ell(c, x - 3, y - 4, 4, 2.6, 'rgba(255,255,255,.45)');
+    if (G.sunHit) {
+      ell(c, x - 4, y - 2.5, 2.3, 2.9, '#fff', TO, .9); ell(c, x + 4, y - 2.5, 2.3, 2.9, '#fff', TO, .9);
+      ell(c, x - 4, y - 2.2, .9, .9, TO); ell(c, x + 4, y - 2.2, .9, .9, TO);
+      ell(c, x, y + 5, 2.6, 3.2, '#7a2412', TO, 1);
+    } else {
+      ell(c, x - 3.8, y - 2.5, 1.2, 1.8, TO); ell(c, x + 3.8, y - 2.5, 1.2, 1.8, TO);
+      ell(c, x - 6.5, y + 2, 2, 1.2, 'rgba(255,120,80,.55)'); ell(c, x + 6.5, y + 2, 2, 1.2, 'rgba(255,120,80,.55)');
+      c.strokeStyle = TO; c.lineWidth = 1.5; c.lineCap = 'round'; c.beginPath(); c.arc(x, y + 1, 5, .2 * Math.PI, .8 * Math.PI); c.stroke();
+    }
+  },
+  building(c, b) {
+    const P = TOON_B[b.c], x = b.x + .5, w = b.w - 2, top = b.top + 4, h = H - top;
+    c.fillStyle = P.stone; c.fillRect(x, top, w, h);
+    c.fillStyle = P.brick;
+    for (let y = top + 3, row = 0; y < H - 14; y += 6, row++)
+      for (let bx = x + (row % 2 ? -2 : 3); bx < x + w - 2; bx += 10)
+        if (hash(Math.round(bx), y) < 520) { rr(c, Math.max(x + 1, bx), y, Math.min(7, x + w - 1 - Math.max(x + 1, bx)), 3.6, 1); c.fill(); }
+    c.fillStyle = 'rgba(20,25,45,.13)'; c.fillRect(x + w * .72, top, w * .28, h);
+    c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(x + 1, top, 2, h);
+    eachWindow(b, (wx0, wy0, lit) => {
+      if (wy0 > H - 22) return;
+      c.beginPath(); c.moveTo(wx0 - .3, wy0 + 7.5); c.lineTo(wx0 - .3, wy0 + 2); c.arc(wx0 + 2, wy0 + 2, 2.3, Math.PI, 0); c.lineTo(wx0 + 4.3, wy0 + 7.5); c.closePath();
+      c.fillStyle = lit ? '#ffd66b' : '#3a4560'; c.fill(); c.strokeStyle = TO; c.lineWidth = .9; c.stroke();
+      if (lit) { c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(wx0 + .6, wy0 + 2.2, 1, 2.5); }
+    });
+    // socle en bois
+    c.fillStyle = '#a5643a'; c.fillRect(x, H - 14, w, 14);
+    c.strokeStyle = 'rgba(60,30,15,.55)'; c.lineWidth = .8;
+    for (let px = x + 6; px < x + w; px += 7) { c.beginPath(); c.moveTo(px, H - 14); c.lineTo(px, H); c.stroke(); }
+    c.fillStyle = '#7a4524'; c.fillRect(x, H - 14, w, 2.2);
+    // créneaux
+    c.fillStyle = P.stone;
+    for (let mx = x; mx < x + w - 2; mx += 8) { c.fillRect(mx, b.top, 5, 4.5); c.strokeStyle = TO; c.lineWidth = 1.4; c.strokeRect(mx, b.top, 5, 4.5); }
+    c.strokeStyle = TO; c.lineWidth = 1.8; c.strokeRect(x, top, w, h + 2);
+  },
+  craterEdge(c, cr) {
+    ell(c, cr.x, cr.y, cr.r + 4, cr.r + 4, 'rgba(40,30,40,.35)');
+    c.beginPath();
+    for (let i = 0; i <= 18; i++) { const a = i / 18 * TAU, rj = cr.r + .6 + (hash(Math.round(cr.x) + i, Math.round(cr.y)) % 20) / 10;
+      const px = cr.x + Math.cos(a) * rj, py = cr.y + Math.sin(a) * rj; i ? c.lineTo(px, py) : c.moveTo(px, py); }
+    c.strokeStyle = TO; c.lineWidth = 2; c.stroke();
+  },
+  front(c) { for (const d of G.city.deco) d.t ? toonPine(c, d.x, H - 1, d.s) : toonBush(c, d.x, H - 3, d.s); },
+  gorilla(c, x, y, pose, now) { toonGorilla(c, x, y, pose, now); },
+  banana(c, b) {
+    const n = b.trail.length;
+    for (let i = 0; i < n; i++) { const a = (i + 1) / n, p = b.trail[i];
+      c.globalAlpha = a * .7; ell(c, p.x, p.y, 1.2 + (1 - a) * 3.2, 1.2 + (1 - a) * 3.2, '#ffffff'); }
+    c.globalAlpha = 1;
+    c.save(); c.translate(b.x, b.y); c.rotate(b.rot); c.scale(1.35, 1.35);
+    c.beginPath(); c.moveTo(-5.5, -1.5); c.quadraticCurveTo(0, 6.5, 5.5, -1.5); c.quadraticCurveTo(0, 3, -5.5, -1.5); c.closePath();
+    c.fillStyle = '#ffe04a'; c.fill(); c.strokeStyle = TO; c.lineWidth = 1.2; c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = .8; c.beginPath(); c.moveTo(-3, .6); c.quadraticCurveTo(0, 3.3, 3, .6); c.stroke();
+    c.fillStyle = '#5a3d10'; c.fillRect(-6.2, -2.4, 1.6, 1.6); c.fillRect(4.7, -2.4, 1.6, 1.6);
+    c.restore();
+  },
+  explosion(c, e) {
+    const p = e.t / e.dur, k = Math.min(1, e.t / (e.dur * .3)), fade = p > .55 ? 1 - (p - .55) / .45 : 1;
+    const R = e.R * (e.victim >= 0 ? 1.3 : 1.8);
+    c.save(); c.globalAlpha = fade;
+    if (p < .5) {
+      const n = 12, ro = R * 2 * k, ri = R * k; c.beginPath();
+      for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n + e.x, r = i % 2 ? ri : ro; c.lineTo(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r); }
+      c.closePath(); c.fillStyle = 'rgba(255,246,200,.85)'; c.fill();
+    }
+    ell(c, e.x, e.y, R * k * 1.15, R * k * 1.15, '#ff7a1a', TO, 1.5);
+    ell(c, e.x - R * .1 * k, e.y - R * .1 * k, R * k * .88, R * k * .88, '#ffb627');
+    ell(c, e.x - R * .15 * k, e.y - R * .15 * k, R * k * .58, R * k * .58, '#ffe66b');
+    ell(c, e.x - R * .2 * k, e.y - R * .2 * k, R * k * .3, R * k * .3, '#ffffff');
+    c.restore();
+  },
+  wind(c) {
+    const w = 104, x = W / 2 - w / 2, y = H - 22;
+    rr(c, x, y + 2, w, 16, 8); c.fillStyle = '#1b2340'; c.fill();
+    rr(c, x, y, w, 16, 8); const g = c.createLinearGradient(0, y, 0, y + 16); g.addColorStop(0, '#4a86e8'); g.addColorStop(1, '#2a56b0');
+    c.fillStyle = g; c.fill(); c.strokeStyle = '#1b2340'; c.lineWidth = 1.6; c.stroke();
+    txt(c, 'VENT', x + 7, y + 2.5, { size: 10 });
+    if (!G.wind) { txt(c, 'calme', W / 2 + 18, y + 2.5, { size: 10, align: 'center' }); return; }
+    const x0 = W / 2 + 18, len = G.wind * 2, s = Math.sign(G.wind), yy = y + 8;
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    for (const [col, lw] of [['#1b2340', 5], ['#ffb44d', 2.6]]) {
+      c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(x0, yy); c.lineTo(x0 + len, yy);
+      c.moveTo(x0 + len - s * 4, yy - 3.5); c.lineTo(x0 + len, yy); c.lineTo(x0 + len - s * 4, yy + 3.5); c.stroke();
+    }
+  },
+};
+
+// caméra 2D (zoom + suivi), seulement pour 2026
+function updateCam(dt) {
+  let tz = 1, tx = W / 2, ty = H / 2;
+  if (era.toon && G.state !== 'menu') {
+    if (G.banana) { tz = 1.3; tx = G.banana.x; ty = G.banana.y; }
+    else if (G.expl) { tz = G.expl.victim >= 0 ? 1.6 : 1.35; tx = G.expl.x; ty = G.expl.y; }
+    else if (G.dance) { const gp = gorPos(G.dance.p); tz = 1.75; tx = gp.x + 15; ty = gp.y + 6; }
+  }
+  const k = 1 - Math.exp(-dt * 3.2), C = G.cam;
+  C.z += (tz - C.z) * k; C.x += (tx - C.x) * k; C.y += (ty - C.y) * k;
+  for (const s of SNOW) { s.y += s.sp * 14 * dt; s.x += (G.wind * 1.6 + Math.sin(s.ph + s.y * .05) * 4) * dt;
+    if (s.y > H) { s.y = -3; s.x = rnd(0, W); } if (s.x > W + 5) s.x = -5; if (s.x < -5) s.x = W + 5; }
+}
+function drawToon(now, sx, sy) {
+  const c = mctx, C = G.cam, z = Math.max(1, C.z);
+  const fx = clamp(C.x, W / (2 * z), W - W / (2 * z)), fy = clamp(C.y, H / (2 * z), H - H / (2 * z));
+  const shx = G.shake > .2 ? rnd(-1, 1) * G.shake : 0, shy = G.shake > .2 ? rnd(-1, 1) * G.shake : 0;
+  const layer = f => { const zz = 1 + (z - 1) * f, cx = W / 2 + (fx - W / 2) * f, cy = H / 2 + (fy - H / 2) * f;
+    c.setTransform(sx * zz, 0, 0, sy * zz, (W / 2 - cx * zz + shx * f) * sx, (H / 2 - cy * zz + shy * f) * sy); };
+  c.imageSmoothingEnabled = true;
+  c.setTransform(sx, 0, 0, sy, 0, 0); era.sky(c, now);
+  layer(.25); era.far(c, now);
+  layer(.55); era.mid(c, now);
+  layer(1);
+  era.sun(c, now);
+  c.drawImage(terr, 0, 0, W, H);
+  for (let i = 0; i < 2; i++) if (G.gor[i] && G.dead !== i) { const gp = gorPos(i); era.gorilla(c, gp.x, gp.y, poseOf(i), now); }
+  for (let i = 0; i < 2; i++) if (G.shield[i] && G.dead !== i) drawShield(c, i, now);
+  if (G.banana) era.banana(c, G.banana);
+  drawToonParts(c);
+  if (G.expl) era.explosion(c, G.expl);
+  era.front(c, now);
+  c.setTransform(sx, 0, 0, sy, 0, 0);
+  c.fillStyle = 'rgba(255,255,255,.85)';
+  for (const s of SNOW) { c.beginPath(); c.arc(s.x, s.y, s.r, 0, TAU); c.fill(); }
+  era.wind(c);
+}
+
 const ERAS = [ERAS2D[0], ERAS2D[1], ERAS2D[2], FLASH2D,
   Object.assign({}, FLASH2D, { year: 2006, name: '3D temps réel · polygones & textures', three: 'lo',
     hud: { style: 'hl', size: 10, font: (s, b) => 'bold ' + s + 'px "Trebuchet MS", ' + VERD, text: '#F2F2F2', hi: '#FFCF40', dim: '#C8D8FF', err: '#FF5A4A', good: '#9FE870', stroke: 'rgba(0,0,0,.8)', strokeW: 3 } }),
-  Object.assign({}, HD2D, { year: 2026, name: '3D HD · ombres, reflets, bloom, particules', three: 'hi' })];
+  TOON];
 let era = ERAS[1];
 
 // =============================================================== son
@@ -699,7 +959,7 @@ function boom(big) {
   const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
   f.type = 'lowpass'; f.frequency.value = era.fx === 'hd' ? 1400 : 900; g.gain.value = big ? .35 : .22;
   s.buffer = buf; s.connect(f).connect(g).connect(a.destination); s.start();
-  if (era.fx === 'hd') tone(big ? 70 : 110, big ? .6 : .3, 'sine', .25, 35);
+  if (era.fx === 'hd' || era.fx === 'toon') tone(big ? 70 : 110, big ? .6 : .3, 'sine', .25, 35);
 }
 function melody(notes) {
   let t = 0;
@@ -724,7 +984,11 @@ function makeCity() {
   }
   const far = [0, 1].map(L => { const a = []; let fx = -6; while (fx < W) { const w = irnd(18, 46);
     a.push({ x: fx, w, h: L ? rnd(70, 175) : rnd(110, 240), lights: Array.from({ length: irnd(2, 7) }, () => [Math.random(), Math.random()]) }); fx += w; } return a; });
-  G.city = { bl, far }; G.craters = [];
+  const ridge = (y0, amp, step) => { const r = []; for (let x = -200, k = 0; x <= W + 200; x += step, k++) r.push([x, y0 + (k % 2 ? rnd(10, 30) : -rnd(10, amp))]); return r; };
+  const hills = { y: rnd(205, 235), a: rnd(10, 18), f: rnd(.008, .014), p: rnd(0, 6) };
+  const pines = Array.from({ length: 14 }, () => ({ x: rnd(-150, W + 150), s: rnd(.8, 1.3) }));
+  const deco = []; for (let x = rnd(0, 20); x < W; x += rnd(28, 60)) deco.push({ x, t: Math.random() < .4, s: rnd(.8, 1.2) });
+  G.city = { bl, far, mtn: [ridge(150, 60, 46), ridge(185, 45, 34)], hills, pines, deco }; G.craters = [];
   const i1 = irnd(1, 2), i2 = bl.length - 1 - irnd(1, 2);
   G.gor = [bl[i1], bl[i2]].map(b => ({ x: Math.round(b.x + b.w / 2 - 15), y: b.top - 30 }));
   G.gi = [i1, i2];
@@ -758,6 +1022,7 @@ function newWind() { let w = irnd(-5, 5); if (irnd(1, 3) === 1) w += (w >= 0 ? 1
 
 function setEra(i, banner = true) {
   G.eraIdx = (i + ERAS.length) % ERAS.length; era = ERAS[G.eraIdx];
+  document.body.classList.toggle('toon', !!era.toon);
   if (era.px) { low.width = W * era.res; low.height = H * era.res; }
   if (G.city) renderTerrain();
   if (banner) G.eraT = 2.4;
@@ -909,6 +1174,7 @@ function explode(x, y, R, victim, done, noCrater = false) {
   const big = victim >= 0;
   G.expl = { x, y, R, t: 0, dur: big ? 1.0 : 0.45, victim, done, noCrater };
   boom(big);
+  if (era.fx === 'toon') { toonFx(x, y, R, big); return; }
   if (!era.fx) return;
   const hd = era.fx === 'hd', n = big ? 2 : 1;
   for (let i = 0; i < (hd ? 34 : 14) * n; i++) {
@@ -993,10 +1259,12 @@ function update(dt) {
     if (e.t >= e.dur) { if (!e.noCrater) crater(e.x, e.y, e.R); G.expl = null; e.done(); }
   }
   if (G.dance) G.dance.t += dt;
+  updateCam(dt);
   for (let i = 0; i < 2; i++) if (G.hop[i]) { G.hop[i].t += dt; if (G.hop[i].t >= G.hop[i].dur) G.hop[i] = null; }
   for (let i = G.parts.length - 1; i >= 0; i--) {
     const p = G.parts[i]; p.life -= dt; p.vy += p.g * dt;
-    if (p.type === 'smoke') p.size += p.grow * dt;
+    if (p.type === 'smoke' || p.type === 'puff') p.size += p.grow * dt;
+    if (p.type === 'chunk' && p.vy > 0 && (p.y > H - 3 || solid(p.x, p.y + p.size / 2))) { p.vy *= -.35; p.vx *= .65; p.vr *= .6; if (p.y > H - 3) p.y = H - 3; }
     if (p.type === 'spark') { p.vx *= .985; }
     if (p.vr) p.rot += p.vr * dt;
     p.x += p.vx * dt; p.y += p.vy * dt;
@@ -1023,6 +1291,11 @@ function panel(c, x, y, w, h, big) {
   if (st === 'pix') {
     c.fillStyle = era.hud.box; c.fillRect(x, y, w, h);
     if (big) { c.strokeStyle = era.hud.border; c.lineWidth = 2; c.strokeRect(x, y, w, h); }
+  } else if (st === 'toon') {
+    const r = Math.min(9, h / 2);
+    rr(c, x, y + 2, w, h, r); c.fillStyle = '#1b2340'; c.fill();
+    rr(c, x, y, w, h, r); const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, big ? '#5a9cf2' : '#4a86e8'); g.addColorStop(1, '#2a56b0');
+    c.fillStyle = g; c.fill(); c.strokeStyle = '#1b2340'; c.lineWidth = big ? 2.2 : 1.6; c.stroke();
   } else if (st === 'hl') {
     rr(c, x, y, w, h, 4); c.fillStyle = 'rgba(16,16,16,.6)'; c.fill();
     c.strokeStyle = big ? 'rgba(255,207,64,.8)' : 'rgba(255,207,64,.35)'; c.lineWidth = big ? 1.6 : 1; c.stroke();
@@ -1064,7 +1337,7 @@ function drawHUD(c, now) {
     else { txt(c, 'Angle: ' + G.cur.a, x, y); field('Vitesse:', 'v', y + lh); }
   }
   if (inGame) {
-    const s = (cfg.eraMode === 'evo' ? `Manche ${G.round}/${ERAS.length} · ` : '') + `${G.scores[0]}>Score<${G.scores[1]}`, w = meas(c, s), sy = h.style === 'hd' ? H - 42 : H - 27;
+    const s = (cfg.eraMode === 'evo' ? `Manche ${G.round}/${ERAS.length} · ` : '') + `${G.scores[0]}>Score<${G.scores[1]}`, w = meas(c, s), sy = (h.style === 'hd' || h.style === 'toon') ? H - 44 : H - 27;
     panel(c, W / 2 - w / 2 - 7, sy - 3, w + 14, h.size + 7);
     txt(c, s, W / 2, sy, { align: 'center' });
   }
@@ -1610,6 +1883,8 @@ function drawShield(c, i, now) {
     const g = c.createRadialGradient(cx, cy, 8, cx, cy, 25);
     g.addColorStop(0, 'rgba(0,214,241,0)'); g.addColorStop(.75, 'rgba(0,214,241,.16)'); g.addColorStop(1, 'rgba(160,240,255,.75)');
     c.fillStyle = g; c.beginPath(); c.arc(cx, cy, 24 + Math.sin(t * 4) * .8, 0, TAU); c.fill();
+    if (era.toon) { c.strokeStyle = 'rgba(29,34,51,.85)'; c.lineWidth = 1.6; c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1.4; c.beginPath(); c.arc(cx, cy, 20, 1.15 * Math.PI, 1.45 * Math.PI); c.stroke(); }
   }
   c.restore();
 }
@@ -1635,7 +1910,10 @@ function draw(now) {
   const sx = cv.width / W, sy = cv.height / H;
   const use3D = era.three && R3.ready;
   glc.style.visibility = use3D ? 'visible' : 'hidden';
-  if (use3D) {
+  if (era.toon) {
+    glc.style.visibility = 'hidden';
+    drawToon(now, sx, sy);
+  } else if (use3D) {
     R3.render(now, lastDt);
     mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.clearRect(0, 0, cv.width, cv.height);
     mctx.setTransform(sx, 0, 0, sy, 0, 0);
