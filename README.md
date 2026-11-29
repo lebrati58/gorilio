@@ -19,6 +19,14 @@ Jouer : https://lebrati58.github.io/gorilio/
 - **Mode Évolution** (par défaut) : 6 manches, une par époque. Celui qui gagne le plus de manches l'emporte.
 - Le bouton **⏩** (ou la touche **E**) change d'époque à tout moment, sur la même ville.
 
+## Défense et déplacement (nouveau)
+À ton tour, tu choisis **une** action : lancer une banane, **Bouclier** (touche B) ou **Se déplacer** (touche D, puis ◀ ou ▶).
+- **Bouclier :** une bulle qui arrête le prochain tir adverse, ou te sauve d'une explosion trop proche.
+- **Se déplacer :** tu sautes sur l'immeuble voisin.
+- **Esquive :** pendant le tir adverse, le bouton ESQUIVE (ou la touche Espace) te fait sauter sur l'immeuble voisin en plein vol de la banane.
+- Bouclier, déplacement et esquive : **1 fois chacun par manche**. Les pastilles à côté du nom montrent ce qu'il reste à chaque joueur.
+- L'ordinateur s'en sert aussi.
+
 ## Jouer
 - À ton tour, tape l'**angle** (0–90, jusqu'à 180 pour un lob en arrière) puis Entrée, ensuite la **vitesse** (1–200) puis Entrée.
 - Entrée sur un champ vide reprend ta dernière valeur.

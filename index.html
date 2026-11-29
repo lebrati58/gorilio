@@ -29,6 +29,17 @@
     padding: 7px 9px; color: #fff; background: rgba(0,0,0,.55); border: 2px solid rgba(255,255,255,.5);
     cursor: pointer; z-index: 2; }
   #eraBtn:hover { background: rgba(0,0,0,.8); }
+  #acts { position: absolute; top: 17%; display: none; gap: 6px; z-index: 2; flex-wrap: wrap; max-width: 46%; }
+  #acts.l { left: 1%; } #acts.r { right: 1%; justify-content: flex-end; }
+  #acts button, #dodgeBtn { font-family: 'VT323', monospace; font-size: clamp(15px, 2.4vw, 20px); line-height: 1; color: #fff; cursor: pointer;
+    padding: 6px 10px; min-height: 34px; background: rgba(7,5,26,.72); border: 2px solid var(--c); border-radius: 9px;
+    box-shadow: 0 0 10px color-mix(in srgb, var(--c) 45%, transparent); }
+  #acts button:hover { background: rgba(30,20,60,.85); }
+  #acts kbd, #dodgeBtn kbd { font-family: inherit; font-size: .8em; opacity: .7; }
+  @media (pointer: coarse) { #acts kbd, #dodgeBtn kbd { display: none; } }
+  #dodgeBtn { --c: #e030b2; position: absolute; left: 50%; bottom: 24%; translate: -50% 0; display: none; z-index: 2;
+    font-size: clamp(20px, 4vw, 30px); padding: 10px 18px; animation: dpulse .5s ease-in-out infinite alternate; }
+  @keyframes dpulse { to { box-shadow: 0 0 26px rgba(224,48,178,.9); scale: 1.06; } }
   #pad { display: none; width: min(100vw, 560px); padding: 6px; gap: 6px;
     grid-template-columns: repeat(6, 1fr); height: var(--padh); }
   @media (pointer: coarse) { #pad { display: grid; } }
@@ -135,6 +146,14 @@
   <canvas id="gl"></canvas>
   <canvas id="screen" width="1280" height="700"></canvas>
   <button id="eraBtn" tabindex="-1">⏩ 1991</button>
+  <div id="acts">
+    <button type="button" tabindex="-1" data-act="shield" style="--c:#00d6f1">Bouclier <kbd>B</kbd></button>
+    <button type="button" tabindex="-1" data-act="move" style="--c:#f4c797">Se déplacer <kbd>D</kbd></button>
+    <button type="button" tabindex="-1" data-act="left" style="--c:#f4c797">◀</button>
+    <button type="button" tabindex="-1" data-act="right" style="--c:#f4c797">▶</button>
+    <button type="button" tabindex="-1" data-act="cancel" style="--c:#9486be">Annuler</button>
+  </div>
+  <button type="button" id="dodgeBtn" tabindex="-1">ESQUIVE ! <kbd>Espace</kbd></button>
 </div>
 
 <div id="rotate"><div class="ph"></div><div>Tourne ton téléphone<br>pour voir la ville en grand</div><button type="button" id="rotOk">Jouer quand même</button></div>
@@ -191,7 +210,7 @@
       <div class="key" style="--c:#00d6f1">Angle <kbd>⏎</kbd></div>
       <div class="key" style="--c:#f4c797">Vitesse <kbd>⏎</kbd></div>
     </div>
-    <div class="tip">En jeu : <kbd>⏩</kbd> ou <kbd>E</kbd> pour voyager dans le temps</div>
+    <div class="tip">1 fois par manche : <kbd>B</kbd> bouclier · <kbd>D</kbd> se déplacer · <kbd>Espace</kbd> esquive<br>En jeu : <kbd>⏩</kbd> ou <kbd>E</kbd> pour voyager dans le temps</div>
   </div>
 </div>
 
@@ -224,7 +243,8 @@ const G = { state: 'menu', scores: [0, 0], gor: [], wind: 0, turn: 0, starter: 0
   last: [{ a: '', v: '' }, { a: '', v: '' }], pose: ['down', 'down'], poseT: 0,
   field: 'a', buf: '', cur: {}, banana: null, expl: null, dance: null, dead: -1,
   sunHit: false, msg: '', flash: '', flashT: 0, cpuShots: 0, city: null, craters: [],
-  parts: [], shake: 0, light: 0, eraT: 0, menuT: 0, eraIdx: 1 };
+  parts: [], shake: 0, light: 0, eraT: 0, menuT: 0, eraIdx: 1,
+  gi: [0, 0], hop: [null, null], shield: [false, false], ab: [{ s: 1, m: 1, d: 1 }, { s: 1, m: 1, d: 1 }], lastMiss: [999, 999], flashGood: false };
 const later = (t, fn) => G.timers.push({ t, fn });
 
 const STARS = Array.from({ length: 70 }, () => ({ x: rnd(0, W), y: rnd(0, 150), r: rnd(.3, 1), ph: rnd(0, 7) }));
@@ -707,6 +727,7 @@ function makeCity() {
   G.city = { bl, far }; G.craters = [];
   const i1 = irnd(1, 2), i2 = bl.length - 1 - irnd(1, 2);
   G.gor = [bl[i1], bl[i2]].map(b => ({ x: Math.round(b.x + b.w / 2 - 15), y: b.top - 30 }));
+  G.gi = [i1, i2];
   mk.clearRect(0, 0, W, H); mk.fillStyle = '#fff';
   for (const b of bl) mk.fillRect(b.x, b.top, b.w - 1, H - b.top);
   tdata = mk.getImageData(0, 0, W, H);
@@ -780,14 +801,70 @@ function newRound() {
   G.wind = newWind(); G.sunHit = false; G.dead = -1; G.dance = null; G.expl = null; G.banana = null; G.parts = [];
   G.turn = G.starter; G.starter = 1 - G.starter;
   G.last = [{ a: '', v: '' }, { a: '', v: '' }]; G.cpuShots = 0; G.msg = '';
+  G.ab = [{ s: 1, m: 1, d: 1 }, { s: 1, m: 1, d: 1 }]; G.shield = [false, false]; G.hop = [null, null]; G.lastMiss = [999, 999];
   startInput();
 }
 function startInput() {
   G.state = 'input'; G.field = 'a'; G.buf = ''; G.cur = {}; G.pose = ['down', 'down'];
+  G.shield[G.turn] = false;   // un bouclier ne protège que du tir suivant
   if (cfg.cpu && G.turn === 1) cpuTurn();
 }
 function nextTurn() { G.turn = 1 - G.turn; startInput(); }
-function flash(t) { G.flash = t; G.flashT = 1.6; tone(140, .15, 'square', .06); }
+function flash(t) { G.flash = t; G.flashT = 1.6; G.flashGood = false; tone(140, .15, 'square', .06); }
+function info(t) { G.flash = t; G.flashT = 1.5; G.flashGood = true; }
+
+// ---------- défense & déplacement (1 fois chacun par manche)
+function surfaceY(b) {
+  const cx = b.x + Math.floor(b.w / 2);
+  for (let y = 0; y < H; y++) if (solid(cx, y) || solid(cx - 6, y) || solid(cx + 6, y)) return y;
+  return H;
+}
+function canMove(p, d) {
+  const j = G.gi[p] + d;
+  return j >= 0 && j < G.city.bl.length && j !== G.gi[1 - p] && surfaceY(G.city.bl[j]) < H - 5;
+}
+function moveGorilla(p, d, dur = .45) {
+  const g = G.gor[p], b = G.city.bl[G.gi[p] + d];
+  G.hop[p] = { fx: g.x, fy: g.y, t: 0, dur };
+  G.gi[p] += d; g.x = Math.round(b.x + b.w / 2 - 15); g.y = surfaceY(b) - 30;
+  tone(500, .18, 'triangle', .06, 900);
+}
+function gorPos(i) {
+  const g = G.gor[i], h = G.hop[i]; let x = g.x, y = g.y;
+  if (h) { const k = Math.min(1, h.t / h.dur); x = h.fx + (g.x - h.fx) * k; y = h.fy + (g.y - h.fy) * k - Math.sin(Math.PI * k) * 28; }
+  if (G.dance && G.dance.p === i) y -= Math.abs(Math.sin(G.dance.t * 7)) * 3;
+  return { x, y };
+}
+function useShield(p) {
+  if (G.state !== 'input' || !G.ab[p].s) return;
+  G.ab[p].s = 0; G.shield[p] = true; G.state = 'busy';
+  info('Bouclier activé !'); tone(700, .3, 'sine', .07, 1400);
+  later(.7, nextTurn);
+}
+function startMove(p) {
+  if (G.state !== 'input' || !G.ab[p].m || !(canMove(p, -1) || canMove(p, 1))) return;
+  G.state = 'move';
+}
+function doMove(p, d) {
+  if (G.state !== 'move' || !canMove(p, d)) return;
+  G.ab[p].m = 0; moveGorilla(p, d); G.state = 'busy'; info('Déplacement !');
+  later(.7, nextTurn);
+}
+function canDodge(p) {
+  return G.state === 'flying' && G.banana && G.banana.p !== p && G.ab[p].d && G.dead !== p && (canMove(p, -1) || canMove(p, 1));
+}
+function dodge(p) {
+  if (!canDodge(p)) return;
+  const g = G.gor[p]; let d = G.banana.x < g.x + 15 ? 1 : -1;
+  if (!canMove(p, d)) d = -d;
+  G.ab[p].d = 0; moveGorilla(p, d, .3); info('Esquive !');
+}
+function shieldBlock(i, x, y) {
+  const thrower = G.banana ? G.banana.p : 1 - i;
+  G.banana = null; G.state = 'busy'; G.shield[i] = false; G.lastMiss[thrower] = 0;
+  info('Bloqué par le bouclier !');
+  explode(x, y, R_SMALL, -1, () => later(.25, nextTurn), true);
+}
 
 function inputKey(k, fromCpu = false) {
   if (G.state !== 'input') return;
@@ -809,21 +886,28 @@ function inputKey(k, fromCpu = false) {
 function throwBanana(p, a, v) {
   G.last[p] = { a, v };
   G.pose[p] = p === 0 ? 'left' : 'right'; G.poseT = 0.35; G.sunHit = false;
+  if (p === 0 && cfg.cpu && G.ab[1].d) {
+    const r = simulate(0, a, v);
+    if ((r.type === 'gor1' || (r.type === 'bld' && nearGor(1, r.x, r.y, R_SMALL))) && Math.random() < .65) later(rnd(.3, .75), () => dodge(1));
+  }
   G.banana = { L: launch(p, a, v), t: 0, rot: 0, x: 0, y: 0, p, trail: [] };
   G.state = 'flying';
   tone(300, .25, 'triangle', .07, 900);
 }
 function impact(type, x, y) {
+  const thrower = G.banana ? G.banana.p : G.turn, tg = G.gor[1 - thrower];
+  G.lastMiss[thrower] = type === 'out' ? 999 : Math.hypot(x - (tg.x + 15), y - (tg.y + 15));
   G.banana = null; G.state = 'busy';
   if (type === 'out') { tone(220, .2, 'triangle', .05, 110); later(0.5, nextTurn); return; }
   let hit = type === 'gor0' ? 0 : type === 'gor1' ? 1 : -1;
   if (hit < 0) for (let i = 0; i < 2; i++) if (nearGor(i, x, y, R_SMALL)) { hit = i; break; }
-  if (hit < 0) explode(x, y, R_SMALL, -1, () => later(0.25, nextTurn));
+  if (hit >= 0 && G.shield[hit]) { G.shield[hit] = false; info('Sauvé par le bouclier !'); hit = -1; }
+  if (hit < 0) explode(x, y, R_SMALL, -1, () => later(0.25, nextTurn), type !== 'bld');
   else { const g = G.gor[hit]; explode(g.x + 15, g.y + 18, R_BIG, hit, () => roundWon(1 - hit)); }
 }
-function explode(x, y, R, victim, done) {
+function explode(x, y, R, victim, done, noCrater = false) {
   const big = victim >= 0;
-  G.expl = { x, y, R, t: 0, dur: big ? 1.0 : 0.45, victim, done };
+  G.expl = { x, y, R, t: 0, dur: big ? 1.0 : 0.45, victim, done, noCrater };
   boom(big);
   if (!era.fx) return;
   const hd = era.fx === 'hd', n = big ? 2 : 1;
@@ -857,6 +941,12 @@ function roundWon(w) {
 function cpuTurn() {
   G.state = 'cpu';
   later(0.5, () => {
+    const ab = G.ab[1];
+    G.state = 'input';
+    if (ab.s && G.lastMiss[0] < 45 && Math.random() < .55) { useShield(1); return; }
+    if (ab.m && Math.random() < .12) { const d = Math.random() < .5 ? -1 : 1, dd = canMove(1, d) ? d : -d;
+      if (canMove(1, dd)) { G.state = 'move'; doMove(1, dd); return; } }
+    G.state = 'cpu';
     const tgt = G.gor[0], tx = tgt.x + 15, ty = tgt.y + 15;
     let best = null;
     for (let a = 20; a <= 84; a += 2) for (let v = 15; v <= 160; v++) {
@@ -889,6 +979,9 @@ function update(dt) {
       b.t += DT;
       const q = posAt(b.L, b.t); b.x = q.x; b.y = q.y;
       if (!G.sunHit && Math.hypot(q.x - SUN.x, q.y - SUN.y) < SUN.r + 3) { G.sunHit = true; tone(1200, .25, 'sine', .06, 600); }
+      let blk = -1;
+      for (let i = 0; i < 2; i++) if (G.shield[i] && G.dead !== i && Math.hypot(q.x - (G.gor[i].x + 15), q.y - (G.gor[i].y + 12)) < 24) blk = i;
+      if (blk >= 0) { shieldBlock(blk, q.x, q.y); break; }
       const r = checkAt(q.x, q.y);
       if (r) impact(r, q.x, q.y);
     }
@@ -897,9 +990,10 @@ function update(dt) {
   if (G.expl) {
     const e = G.expl; e.t += dt;
     if (e.victim >= 0 && e.t > e.dur * 0.25) G.dead = e.victim;
-    if (e.t >= e.dur) { crater(e.x, e.y, e.R); G.expl = null; e.done(); }
+    if (e.t >= e.dur) { if (!e.noCrater) crater(e.x, e.y, e.R); G.expl = null; e.done(); }
   }
   if (G.dance) G.dance.t += dt;
+  for (let i = 0; i < 2; i++) if (G.hop[i]) { G.hop[i].t += dt; if (G.hop[i].t >= G.hop[i].dur) G.hop[i] = null; }
   for (let i = G.parts.length - 1; i >= 0; i--) {
     const p = G.parts[i]; p.life -= dt; p.vy += p.g * dt;
     if (p.type === 'smoke') p.size += p.grow * dt;
@@ -945,7 +1039,7 @@ function drawHUD(c, now) {
   const inGame = G.state !== 'menu';
   const blockW = meas(c, 'Vitesse: 000_');
   for (let p = 0; p < 2 && inGame; p++) {
-    const active = (G.state === 'input' || G.state === 'cpu') && G.turn === p;
+    const active = (G.state === 'input' || G.state === 'cpu' || G.state === 'move') && G.turn === p;
     const name = cfg.names[p] || ('Joueur ' + (p + 1));
     if (h.style === 'hd') {
       const rows = !active ? 1 : (G.state === 'cpu' || G.field === 'a') ? 2 : 3;
@@ -953,9 +1047,14 @@ function drawHUD(c, now) {
       panel(c, p ? W - 4 - bw : 4, 3, bw, rows * lh + 4, active);
     }
     txt(c, name, p ? W - 10 : 10, 7, { align: p ? 'right' : 'left', col: active ? h.hi : h.text });
+    { const nw = meas(c, name), cy = 7 + h.size / 2, ab = G.ab[p], cols = ['#00d6f1', '#f4c797', '#e030b2'], on = [ab.s, ab.m, ab.d];
+      for (let k = 0; k < 3; k++) { const x = p ? W - 10 - nw - 8 - k * 8 : 10 + nw + 8 + k * 8;
+        c.beginPath(); c.arc(x, cy, 2.6, 0, TAU); c.lineWidth = 1; c.strokeStyle = cols[k]; c.fillStyle = cols[k];
+        if (on[k]) c.fill(); else c.stroke(); } }
     if (!active) continue;
     const x = p ? W - 10 - blockW : 10, y = 7 + lh, cur = blink ? '_' : ' ';
     if (G.state === 'cpu') { txt(c, 'Réfléchit' + '...'.slice(0, Math.floor(now / 350) % 4), x, y, { col: h.dim }); continue; }
+    if (G.state === 'move') { txt(c, 'Aller : < ou >', x, y, { col: h.hi }); continue; }
     const field = (label, f, yy) => {
       txt(c, label, x, yy); const lx = x + meas(c, label + ' ');
       if (G.buf) txt(c, G.buf + cur, lx, yy, { col: h.hi });
@@ -969,7 +1068,7 @@ function drawHUD(c, now) {
     panel(c, W / 2 - w / 2 - 7, sy - 3, w + 14, h.size + 7);
     txt(c, s, W / 2, sy, { align: 'center' });
   }
-  if (G.flashT > 0) txt(c, G.flash, W / 2, 62, { align: 'center', col: h.err });
+  if (G.flashT > 0) txt(c, G.flash, W / 2, 62, { align: 'center', col: G.flashGood ? h.good : h.err });
   if (G.msg) {
     const w = meas(c, G.msg);
     panel(c, W / 2 - w / 2 - 8, 52, w + 16, h.size + 10, true);
@@ -1258,6 +1357,12 @@ async function boot3D() {
       // gorilles & banane
       S.gor = [makeGorilla(hi, Mat, 1), makeGorilla(hi, Mat, -1)];
       for (const m of S.gor) root.add(m.g);
+      S.shields = [0, 1].map(() => {
+        const sh = new THREE.Mesh(new THREE.SphereGeometry(28, hi ? 40 : 10, hi ? 24 : 8), new THREE.MeshBasicMaterial({
+          color: hi ? new THREE.Color(.3, 1.5, 2.2) : 0x55ddff, transparent: true, opacity: hi ? .22 : .3,
+          blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: !hi }));
+        sh.visible = false; root.add(sh); return sh;
+      });
       const banM = Mat({ color: 0xffd83a, roughness: .45 }, { flatShading: true });
       if (hi) { banM.emissive = new THREE.Color(.5, .35, .02); }
       S.ban = new THREE.Mesh(new THREE.TorusGeometry(4, 1.5, hi ? 10 : 4, hi ? 24 : 6, 2.3), banM);
@@ -1352,7 +1457,7 @@ async function boot3D() {
     }
     function onExplode(e) {
       const hi = S.hi, big = e.victim >= 0;
-      for (const b3 of S.B3) {
+      if (!e.noCrater) for (const b3 of S.B3) {
         let ch = false;
         for (const c of b3.cells) if (c.on && Math.hypot(c.cx - e.x, c.cy - e.y) < e.R) {
           c.on = false; c.blown = true; ch = true; b3.im.setMatrixAt(c.k, ZERO);
@@ -1380,8 +1485,10 @@ async function boot3D() {
         const m = S.gor[i], g = G.gor[i]; if (!g) continue;
         m.g.visible = G.dead !== i;
         const dancing = G.dance && G.dance.p === i;
-        const hop = dancing ? Math.abs(Math.sin(G.dance.t * 7)) * 4 : 0;
-        m.g.position.set(wx(g.x + 15), wy(g.y + 30) + hop, 0);
+        const gp = gorPos(i);
+        m.g.position.set(wx(gp.x + 15), wy(gp.y + 30), 0);
+        const sh = S.shields[i]; sh.visible = G.shield[i] && G.dead !== i;
+        if (sh.visible) { sh.position.set(wx(gp.x + 15), wy(gp.y + 10), 0); sh.scale.setScalar(1 + Math.sin(t * 4) * .03); }
         const pose = poseOf(i);
         for (const a of m.arms) {
           const up = (pose === 'left' && a.s < 0) || (pose === 'right' && a.s > 0);
@@ -1493,15 +1600,29 @@ function poseOf(i) {
   if (G.dance && G.dance.p === i) return Math.floor(G.dance.t / 0.22) % 2 ? 'left' : 'right';
   return G.pose[i];
 }
+function drawShield(c, i, now) {
+  const p = gorPos(i), cx = p.x + 15, cy = p.y + 12, t = now / 1000;
+  c.save();
+  if (era.px) {
+    c.strokeStyle = era.hud.hi; c.lineWidth = 1.5; c.setLineDash([3, 2]); c.lineDashOffset = -t * 20;
+    c.beginPath(); c.arc(cx, cy, 24, 0, TAU); c.stroke(); c.globalAlpha = .18; c.fillStyle = era.hud.hi; c.fill();
+  } else {
+    const g = c.createRadialGradient(cx, cy, 8, cx, cy, 25);
+    g.addColorStop(0, 'rgba(0,214,241,0)'); g.addColorStop(.75, 'rgba(0,214,241,.16)'); g.addColorStop(1, 'rgba(160,240,255,.75)');
+    c.fillStyle = g; c.beginPath(); c.arc(cx, cy, 24 + Math.sin(t * 4) * .8, 0, TAU); c.fill();
+  }
+  c.restore();
+}
 function drawScene(c, now) {
   era.sky(c, now);
   era.sun(c, now);
   if (era.back) era.back(c, now);
   c.drawImage(terr, 0, 0, W, H);
   for (let i = 0; i < 2; i++) if (G.gor[i] && G.dead !== i) {
-    const hop = G.dance && G.dance.p === i ? -Math.abs(Math.sin(G.dance.t * 7)) * 3 : 0;
-    era.gorilla(c, G.gor[i].x, Math.round(G.gor[i].y + hop), poseOf(i), now);
+    const gp = gorPos(i);
+    era.gorilla(c, Math.round(gp.x), Math.round(gp.y), poseOf(i), now);
   }
+  for (let i = 0; i < 2; i++) if (G.shield[i] && G.dead !== i) drawShield(c, i, now);
   if (G.banana) era.banana(c, G.banana);
   if (G.expl) era.explosion(c, G.expl);
   if (G.parts.length) drawParts(c, era.fx === 'hd');
@@ -1520,7 +1641,7 @@ function draw(now) {
     mctx.setTransform(sx, 0, 0, sy, 0, 0);
     era.wind(mctx);
     if (G.state !== 'menu') for (let i = 0; i < 2; i++) if (G.gor[i] && G.dead !== i) {
-      const name = cfg.names[i] || ('Joueur ' + (i + 1)), w = meas(mctx, name, { size: 8 }), x = G.gor[i].x + 15, y = G.gor[i].y - 26;
+      const name = cfg.names[i] || ('Joueur ' + (i + 1)), w = meas(mctx, name, { size: 8 }), gp = gorPos(i), x = gp.x + 15, y = gp.y - 26;
       panel(mctx, x - w / 2 - 5, y - 2, w + 10, 13);
       txt(mctx, name, x, y + .5, { size: 8, align: 'center', col: i ? '#f4c797' : '#00d6f1' });
     }
@@ -1541,13 +1662,37 @@ function draw(now) {
 let lastT = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; lastDt = dt;
-  update(dt); draw(now);
+  update(dt); draw(now); updateActs();
   requestAnimationFrame(frame);
 }
 
 // =============================================================== interface
 const menu = document.getElementById('menu'), eraBtn = document.getElementById('eraBtn');
 function showMenu() { document.body.classList.remove('ingame'); G.state = 'menu'; G.timers = []; G.parts = []; G.menuT = 0; menu.style.display = 'flex'; eraBtn.style.display = 'none'; }
+// boutons d'action (tactile + souris), mis à jour à chaque image
+const acts = document.getElementById('acts'), dodgeBtn = document.getElementById('dodgeBtn');
+let actSig = '';
+function updateActs() {
+  const p = G.turn, human = !(cfg.cpu && p === 1), ab = G.ab[p] || {};
+  const show = [];
+  if (G.state === 'input' && human) { if (ab.s) show.push('shield'); if (ab.m && (canMove(p, -1) || canMove(p, 1))) show.push('move'); }
+  if (G.state === 'move' && human) { if (canMove(p, -1)) show.push('left'); if (canMove(p, 1)) show.push('right'); show.push('cancel'); }
+  const tg = G.banana ? 1 - G.banana.p : -1;
+  const dodgeOn = tg >= 0 && !(cfg.cpu && tg === 1) && canDodge(tg);
+  const sig = show.join() + '|' + p + '|' + dodgeOn;
+  if (sig === actSig) return; actSig = sig;
+  acts.style.display = show.length ? 'flex' : 'none';
+  acts.className = p ? 'r' : 'l';
+  for (const b of acts.children) b.style.display = show.includes(b.dataset.act) ? '' : 'none';
+  dodgeBtn.style.display = dodgeOn ? 'block' : 'none';
+}
+acts.addEventListener('pointerdown', e => {
+  const b = e.target.closest('button'); if (!b) return; e.preventDefault(); ac();
+  const p = G.turn, a = b.dataset.act;
+  if (a === 'shield') useShield(p); else if (a === 'move') startMove(p);
+  else if (a === 'left') doMove(p, -1); else if (a === 'right') doMove(p, 1); else if (a === 'cancel' && G.state === 'move') G.state = 'input';
+});
+dodgeBtn.addEventListener('pointerdown', e => { e.preventDefault(); if (G.banana) dodge(1 - G.banana.p); });
 function cycleEra() { if (G.state === 'menu') return; cfg.eraMode = 'manual'; setEra(G.eraIdx + 1); tone(660, .08, 'square', .04); }
 document.getElementById('go').addEventListener('click', e => {
   e.currentTarget.blur();
@@ -1599,7 +1744,16 @@ document.getElementById('cpu').addEventListener('change', e => {
 window.addEventListener('keydown', e => {
   if (G.state === 'menu') { if (e.key === 'Enter' && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); document.getElementById('go').click(); } return; }
   if (G.state === 'over') { e.preventDefault(); showMenu(); return; }
-  if (e.key === 'Backspace' || e.key === 'Enter') e.preventDefault();
+  if (e.key === 'Backspace' || e.key === 'Enter' || e.key === ' ') e.preventDefault();
+  const human = !(cfg.cpu && G.turn === 1);
+  if (G.state === 'move' && human) {
+    if (e.key === 'ArrowLeft') doMove(G.turn, -1); else if (e.key === 'ArrowRight') doMove(G.turn, 1);
+    else if (e.key === 'Backspace' || e.key === 'Escape') G.state = 'input';
+    return;
+  }
+  if (G.state === 'input' && human && (e.key === 'b' || e.key === 'B')) { useShield(G.turn); return; }
+  if (G.state === 'input' && human && (e.key === 'd' || e.key === 'D')) { startMove(G.turn); return; }
+  if (e.key === ' ' && G.banana) { const t = 1 - G.banana.p; if (!(cfg.cpu && t === 1)) dodge(t); return; }
   if (e.key === 'Escape') { showMenu(); return; }
   if (e.key === 'e' || e.key === 'E') { cycleEra(); return; }
   inputKey(e.key);
