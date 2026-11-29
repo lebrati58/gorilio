@@ -17,7 +17,7 @@
   :root { --padh: 0px; }
   @media (pointer: coarse) { :root { --padh: 128px; } }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: #000; color: #fff;
+  html, body { margin: 0; height: 100%; background: #07051a radial-gradient(120% 60% at 50% 0%, #2a1450, #07051a 70%) fixed; color: #fff;
     font-family: 'Press Start 2P', monospace; overflow: hidden; touch-action: manipulation; }
   body { display: flex; flex-direction: column; align-items: center; justify-content: center; }
   #wrap { position: relative; aspect-ratio: 640 / 350;
@@ -37,21 +37,62 @@
   #pad button:active { background: #5555FF; }
   #pad .ok { background: #AA0000; border-color: #FF5555; }
 
-  #menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-    background: rgba(0,0,0,.6); overflow: auto; padding: 12px; z-index: 5; }
-  .box { background: #0000AA; border: 4px double #FFFF55; padding: 18px 20px; max-width: 540px;
-    width: 100%; box-shadow: 8px 8px 0 #000; margin: auto; }
-  .box h1 { margin: 0 0 6px; font-size: 26px; color: #FFFF55; text-align: center; letter-spacing: 2px;
-    text-shadow: 3px 3px 0 #AA0000; }
-  .box .sub { text-align: center; font-size: 8px; color: #AAAAAA; margin-bottom: 16px; line-height: 1.6; }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 9px 0; font-size: 10px; }
-  .row input[type=text], .row input[type=number], .row select { font: inherit; font-size: 10px; width: 170px; padding: 6px;
-    background: #000; color: #55FF55; border: 2px solid #AAAAAA; border-radius: 0; }
-  .row input[type=checkbox] { width: 20px; height: 20px; accent-color: #FFFF55; }
-  #go { font: inherit; display: block; width: 100%; margin-top: 14px; padding: 12px; font-size: 14px;
-    background: #AA0000; color: #FFFF55; border: 3px solid #FF5555; cursor: pointer; }
-  #go:hover { background: #FF5555; color: #000; }
-  .help { font-size: 7px; line-height: 1.9; color: #55FFFF; margin-top: 14px; }
+  /* ---------- écran d'accueil ---------- */
+  #menu { position: fixed; inset: 0; z-index: 5; display: flex; overflow: auto; padding: 16px;
+    background: radial-gradient(120% 80% at 50% 0%, rgba(10,6,30,.25), rgba(0,0,0,.78));
+    font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  .box { margin: auto; width: 100%; max-width: 560px; padding: 22px 20px 18px; border-radius: 22px;
+    background: rgba(14,10,30,.72); border: 1px solid rgba(255,255,255,.12);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 24px 70px rgba(0,0,0,.55); }
+  .logo { margin: 2px 0 8px; text-align: center; font-family: 'Press Start 2P', monospace;
+    font-size: clamp(30px, 9vw, 48px); line-height: 1.1; letter-spacing: 1px; white-space: nowrap; }
+  .logo span { display: inline-block; text-shadow: 0 4px 0 rgba(0,0,0,.55); animation: hop 2.4s ease-in-out infinite; }
+  .logo span:nth-child(1){color:#55FFFF;animation-delay:0s}.logo span:nth-child(2){color:#FF55FF;animation-delay:.1s}
+  .logo span:nth-child(3){color:#FFFF55;animation-delay:.2s}.logo span:nth-child(4){color:#ffc84a;animation-delay:.3s}
+  .logo span:nth-child(5){color:#ff8a5c;animation-delay:.4s}.logo span:nth-child(6){color:#ff6fae;animation-delay:.5s}
+  .logo span:nth-child(7){color:#ffe2b8;animation-delay:.6s}
+  @keyframes hop { 0%,70%,100% { transform: translateY(0) } 80% { transform: translateY(-7px) } }
+  @media (prefers-reduced-motion: reduce) { .logo span { animation: none } }
+  .tag { text-align: center; color: #cfc6e6; font-size: 15px; line-height: 1.45; margin: 0 auto 18px; max-width: 30em; }
+  .tag b { color: #ffc27a; font-weight: 800; }
+  .lbl { font-size: 13px; font-weight: 800; color: #fff; margin: 16px 0 8px; display: flex; justify-content: space-between; align-items: baseline; }
+  .lbl small { font-weight: 600; color: #9d93ba; font-size: 12px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,.07); }
+  .seg button { font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1; color: #cfc6e6; background: transparent; border: 0; border-radius: 9px; padding: 11px 6px; cursor: pointer; min-height: 44px; }
+  .seg button.on { background: #fff; color: #1a1030; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+  .players { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; margin-top: 10px; }
+  .pl { border-radius: 14px; padding: 10px 12px; background: rgba(255,255,255,.06); border-top: 3px solid var(--c); }
+  .pl label { display: block; font-size: 12px; font-weight: 700; color: var(--c); margin-bottom: 6px; }
+  .pl input { width: 100%; font-family: inherit; font-size: 16px; font-weight: 600; line-height: 1.2; color: #fff; background: transparent; border: 0; border-bottom: 1px solid rgba(255,255,255,.2); padding: 4px 0 6px; outline: none; }
+  .pl input:focus { border-bottom-color: var(--c); }
+  .eras { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 8px; margin: 0 -2px; scrollbar-width: thin; }
+  .chip { flex: 0 0 auto; width: 108px; scroll-snap-align: start; text-align: left; cursor: pointer; font-family: inherit;
+    border-radius: 14px; padding: 10px 10px 9px; color: #fff; background: rgba(255,255,255,.06); border: 2px solid transparent; }
+  .chip:hover { background: rgba(255,255,255,.1); }
+  .chip.on { border-color: #ffc27a; background: rgba(255,194,122,.12); }
+  .chip b { display: block; font-size: 20px; font-weight: 800; line-height: 1; }
+  .chip i { display: block; font-style: normal; font-size: 12px; color: #b8aed2; margin: 5px 0 8px; white-space: nowrap; }
+  .chip .sw { display: flex; height: 8px; border-radius: 4px; overflow: hidden; }
+  .chip .sw span { flex: 1; }
+  .chip.evo b { font-size: 16px; }
+  details.more { margin-top: 14px; border-radius: 14px; background: rgba(255,255,255,.05); }
+  details.more summary { cursor: pointer; list-style: none; padding: 12px 14px; font-size: 14px; font-weight: 700; color: #cfc6e6; min-height: 44px; }
+  details.more summary::-webkit-details-marker { display: none; }
+  details.more summary::after { content: '+'; float: right; font-weight: 800; }
+  details.more[open] summary::after { content: '−'; }
+  .set { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; font-size: 14px; color: #e8e2f6; }
+  .set:last-child { padding-bottom: 14px; }
+  .set input[type=number] { width: 84px; font-family: inherit; font-size: 16px; font-weight: 600; text-align: right; color: #fff; background: rgba(0,0,0,.3);
+    border: 1px solid rgba(255,255,255,.15); border-radius: 8px; padding: 7px 9px; }
+  .set input[type=checkbox] { width: 22px; height: 22px; accent-color: #ffc27a; }
+  .set.off { opacity: .4; }
+  #go { display: block; width: 100%; margin-top: 18px; padding: 16px; border: 0; border-radius: 16px; cursor: pointer;
+    font-family: inherit; font-size: 19px; font-weight: 800; line-height: 1; color: #1a0d10; letter-spacing: .3px;
+    background: linear-gradient(135deg, #ffd27a, #ff8a5c 55%, #ff5fa2); box-shadow: 0 10px 28px rgba(255,120,90,.35); }
+  #go:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  #go:focus-visible, .chip:focus-visible, .seg button:focus-visible { outline: 3px solid #55FFFF; outline-offset: 2px; }
+  .help { text-align: center; font-size: 12px; line-height: 1.6; color: #9d93ba; margin-top: 12px; }
+  .help kbd { font-family: inherit; font-size: 11px; font-weight: 700; background: rgba(255,255,255,.12); border-radius: 5px; padding: 1px 6px; color: #fff; }
 </style>
 </head>
 <body>
@@ -70,31 +111,47 @@
 
 <div id="menu">
   <div class="box">
-    <h1>GORILIO</h1>
-    <div class="sub">Gorillas à travers les époques — de 1981 à aujourd'hui</div>
-    <div class="row"><label for="n1">Nom joueur 1</label><input id="n1" type="text" maxlength="10" value="Joueur 1"></div>
-    <div class="row"><label for="n2">Nom joueur 2</label><input id="n2" type="text" maxlength="10" value="Joueur 2"></div>
-    <div class="row"><label for="cpu">Joueur 2 = ordinateur</label><input id="cpu" type="checkbox"></div>
-    <div class="row"><label for="era">Époque</label>
-      <select id="era">
-        <option value="evo" selected>Évolution 1981→2026</option>
-        <option value="0">1981 · CGA</option>
-        <option value="1">1991 · EGA (original)</option>
-        <option value="2">1995 · VGA</option>
-        <option value="3">2000 · Flash 2D</option>
-        <option value="4">2006 · 3D low-poly</option>
-        <option value="5">2026 · 3D HD</option>
-      </select></div>
-    <div class="row"><label for="pts">Points pour gagner<br><small style="font-size:7px;color:#AAA">(hors Évolution : 6 manches)</small></label><input id="pts" type="number" min="1" max="99" value="3"></div>
-    <div class="row"><label for="grav">Gravité (m/s²)</label><input id="grav" type="number" min="1" max="50" step="0.1" value="9.8"></div>
-    <div class="row"><label for="snd">Son</label><input id="snd" type="checkbox" checked></div>
-    <button id="go">▶ JOUER</button>
-    <div class="help">
-      À ton tour : tape l'ANGLE (0–90, jusqu'à 180 pour un lob en arrière) puis ENTRÉE,
-      puis la VITESSE (1–200) puis ENTRÉE. ENTRÉE sur un champ vide = ta dernière valeur.<br>
-      Mode Évolution : 6 manches, une par époque, de la CGA de 1981 à la 3D de 2026.
-      Le bouton ⏩ (ou la touche E) change d'époque à tout moment, sur la même ville.
+    <h1 class="logo" aria-label="GORILIO"><span>G</span><span>O</span><span>R</span><span>I</span><span>L</span><span>I</span><span>O</span></h1>
+    <p class="tag">Le duel de bananes de <b>1991</b>, rejoué à travers 45 ans de graphismes : des pixels CGA à la <b>3D</b>.</p>
+
+    <div class="seg" role="group" aria-label="Mode">
+      <button type="button" class="on" data-cpu="0">2 joueurs</button>
+      <button type="button" data-cpu="1">Contre l'ordinateur</button>
     </div>
+    <input id="cpu" type="checkbox" hidden>
+    <div class="players">
+      <div class="pl" style="--c:#ffc27a"><label for="n1">Joueur 1 · à gauche</label><input id="n1" type="text" maxlength="10" value="Joueur 1" autocomplete="off"></div>
+      <div class="pl" style="--c:#55FFFF"><label for="n2">Joueur 2 · à droite</label><input id="n2" type="text" maxlength="10" value="Joueur 2" autocomplete="off"></div>
+    </div>
+
+    <div class="lbl">Époque <small>touche une carte pour la voir</small></div>
+    <input id="era" type="hidden" value="evo">
+    <div class="eras">
+      <button type="button" class="chip evo on" data-era="evo"><b>Évolution</b><i>6 manches, 1981→2026</i>
+        <span class="sw"><span style="background:#55FFFF"></span><span style="background:#0000AA"></span><span style="background:#c4506a"></span><span style="background:#2f7fd0"></span><span style="background:#4a9db0"></span><span style="background:#ff8656"></span></span></button>
+      <button type="button" class="chip" data-era="0"><b>1981</b><i>CGA · 4 couleurs</i>
+        <span class="sw"><span style="background:#000"></span><span style="background:#55FFFF"></span><span style="background:#FF55FF"></span><span style="background:#fff"></span></span></button>
+      <button type="button" class="chip" data-era="1"><b>1991</b><i>EGA · l'original</i>
+        <span class="sw"><span style="background:#0000AA"></span><span style="background:#AA0000"></span><span style="background:#00AAAA"></span><span style="background:#FFFF55"></span></span></button>
+      <button type="button" class="chip" data-era="2"><b>1995</b><i>VGA · 256 couleurs</i>
+        <span class="sw"><span style="background:#0b0b3b"></span><span style="background:#4a2470"></span><span style="background:#c4506a"></span><span style="background:#f39a4a"></span></span></button>
+      <button type="button" class="chip" data-era="3"><b>2000</b><i>Flash · vectoriel</i>
+        <span class="sw"><span style="background:#2f7fd0"></span><span style="background:#c6e8ff"></span><span style="background:#ec7a6c"></span><span style="background:#ffd21f"></span></span></button>
+      <button type="button" class="chip" data-era="4"><b>2006</b><i>3D low-poly</i>
+        <span class="sw"><span style="background:#2a6cc4"></span><span style="background:#4a9db0"></span><span style="background:#c0564a"></span><span style="background:#fff07a"></span></span></button>
+      <button type="button" class="chip" data-era="5"><b>2026</b><i>3D HD</i>
+        <span class="sw"><span style="background:#120c2c"></span><span style="background:#5a2a6e"></span><span style="background:#ff8656"></span><span style="background:#ffc27a"></span></span></button>
+    </div>
+
+    <details class="more">
+      <summary>Réglages</summary>
+      <div class="set off" id="ptsRow"><label for="pts">Points pour gagner <small style="color:#9d93ba">(hors Évolution)</small></label><input id="pts" type="number" min="1" max="99" value="3"></div>
+      <div class="set"><label for="grav">Gravité (m/s²)</label><input id="grav" type="number" min="1" max="50" step="0.1" value="9.8"></div>
+      <div class="set"><label for="snd">Son</label><input id="snd" type="checkbox" checked></div>
+    </details>
+
+    <button id="go">Jouer</button>
+    <div class="help">Tape l'angle puis <kbd>Entrée</kbd>, la vitesse puis <kbd>Entrée</kbd>. En jeu, <kbd>⏩</kbd> ou <kbd>E</kbd> change d'époque.</div>
   </div>
 </div>
 
@@ -783,7 +840,7 @@ function update(dt) {
   if (G.poseT > 0) { G.poseT -= dt; if (G.poseT <= 0) G.pose = ['down', 'down']; }
   if (G.flashT > 0) G.flashT -= dt;
   if (G.eraT > 0) G.eraT -= dt;
-  if (G.state === 'menu') { G.menuT += dt; if (G.menuT > 3) { G.menuT = 0; setEra(G.eraIdx + 1); } }
+  if (G.state === 'menu' && G.menuAuto !== false) { G.menuT += dt; if (G.menuT > 3) { G.menuT = 0; setEra(G.eraIdx + 1); } }
 
   if (G.state === 'flying' && G.banana) {
     const b = G.banana; b.rot += dt * 14;
@@ -1463,13 +1520,23 @@ document.getElementById('go').addEventListener('click', e => {
   menu.style.display = 'none'; eraBtn.style.display = 'block';
   newGame();
 });
+document.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', () => {
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === ch));
+  const v = ch.dataset.era; document.getElementById('era').value = v;
+  if (v === 'evo') G.menuAuto = true; else { G.menuAuto = false; setEra(+v); }
+  document.getElementById('ptsRow').classList.toggle('off', v === 'evo');
+}));
+document.querySelectorAll('.seg button').forEach(bt => bt.addEventListener('click', () => {
+  document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === bt));
+  const cb = document.getElementById('cpu'); cb.checked = bt.dataset.cpu === '1'; cb.dispatchEvent(new Event('change'));
+}));
 document.getElementById('cpu').addEventListener('change', e => {
   const n2 = document.getElementById('n2');
   if (e.target.checked && n2.value === 'Joueur 2') n2.value = 'Ordinateur';
   if (!e.target.checked && n2.value === 'Ordinateur') n2.value = 'Joueur 2';
 });
 window.addEventListener('keydown', e => {
-  if (G.state === 'menu') { if (e.key === 'Enter' && document.activeElement.tagName !== 'SELECT') { e.preventDefault(); document.getElementById('go').click(); } return; }
+  if (G.state === 'menu') { if (e.key === 'Enter' && !['BUTTON', 'SUMMARY'].includes(document.activeElement.tagName)) { e.preventDefault(); document.getElementById('go').click(); } return; }
   if (G.state === 'over') { e.preventDefault(); showMenu(); return; }
   if (e.key === 'Backspace' || e.key === 'Enter') e.preventDefault();
   if (e.key === 'Escape') { showMenu(); return; }
