@@ -1,20 +1,35 @@
 # GORILIO
 
 Remake web de **GORILLAS.BAS** (QBasic, MS-DOS, 1991), dans un seul fichier `index.html` : pas de dépendance, pas de build.
+Le même jeu est rendu dans **5 époques graphiques**, pour montrer l'évolution de la technologie.
+
+Jouer : https://lebrati58.github.io/gorilio/
+
+## Les époques
+| Année | Technologie | Ce qui change à l'écran |
+|---|---|---|
+| 1981 | IBM PC · CGA | 4 couleurs, gros pixels, bips du haut-parleur PC |
+| 1991 | MS-DOS · EGA | 16 couleurs : la version originale |
+| 1995 | Windows 95 · VGA | 256 couleurs, ciel en dégradé, immeubles en relief |
+| 2000 | Flash | dessin vectoriel lissé, nuages qui suivent le vent, soleil cartoon |
+| 2006 | **3D temps réel** | polygones low-poly, textures basse résolution, lumière simple, débris physiques |
+| 2026 | **Jeu mobile cartoon** (style Castle Busters) | contours épais, ciel ardoise et neige, montagnes, collines et sapins en parallaxe, tours de pierre à créneaux, explosions en étoile, débris de pierre qui rebondissent, nuages de fumée, caméra qui suit la banane et zoome sur l'impact, boutons-cartes |
+
+- La 3D de 2006 utilise Three.js (chargé depuis jsDelivr). Sans WebGL, le jeu repasse automatiquement en rendu 2D.
+- **Mode Évolution** (par défaut) : 6 manches, une par époque. Celui qui gagne le plus de manches l'emporte.
+- Le bouton **⏩** (ou la touche **E**) change d'époque à tout moment, sur la même ville.
+
+## Bouclier à énigme
+À ton tour, tu peux lancer une banane **ou** tenter le **bouclier** (bouton ou touche B).
+- Une **énigme** s'affiche : une devinette ou un calcul, avec 4 réponses (touches 1 à 4 ou toucher) et 15 secondes pour répondre.
+- **Bonne réponse :** une bulle te protège du prochain tir adverse, même d'une explosion trop proche.
+- **Mauvaise réponse ou temps écoulé :** pas de bouclier, et ton tour est passé.
+- **1 seule tentative par manche.** La pastille bleue à côté du nom montre s'il reste disponible. L'ordinateur tente aussi des énigmes.
 
 ## Jouer
-Ouvre `index.html` dans un navigateur (ordinateur ou mobile).
-
 - À ton tour, tape l'**angle** (0–90, jusqu'à 180 pour un lob en arrière) puis Entrée, ensuite la **vitesse** (1–200) puis Entrée.
 - Entrée sur un champ vide reprend ta dernière valeur.
-- Sur mobile, un pavé numérique s'affiche sous l'écran.
-- Échap : retour au menu.
-
-## Ce qui est repris de l'original
-- Une ville générée au hasard à chaque manche, avec des immeubles de hauteurs et de couleurs différentes et des fenêtres allumées ou éteintes.
-- Une trajectoire parabolique avec une gravité réglable (9,8 par défaut) et un vent aléatoire, indiqué par une flèche en bas de l'écran.
-- Des bananes explosives qui creusent des cratères dans les immeubles.
-- Un soleil qui fait une tête surprise quand une banane le touche.
+- Sur mobile, un pavé numérique s'affiche. Échap : retour au menu.
+- La gravité est réglable (9,8 par défaut), le vent est aléatoire, les bananes creusent les immeubles et le soleil fait une tête surprise s'il est touché.
 - Un gorille touché par l'explosion est éliminé, et l'autre fait sa danse de la victoire.
-- Le score affiché comme `0>Score<0`, une partie en N points, puis l'écran GAME OVER.
-- En bonus : un mode « Joueur 2 = ordinateur », avec une IA qui affine ses tirs au fil des essais.
+- Il y a aussi un mode « Joueur 2 = ordinateur ».
